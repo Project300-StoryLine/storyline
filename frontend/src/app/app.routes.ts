@@ -8,9 +8,9 @@ import { Person } from './pages/person/person';
 
 export const routes: Routes = [
     { path: '', component: Home },
-  { path: 'advanced-search', component: AdvancedSearch },
-  { path: 'search', component: SearchResults },
-  { path: 'article/:id', component: Article },
-  { path: 'person/:id', component: Person },
-  { path: '**', redirectTo: '' }
+    { path: 'advanced-search', component: AdvancedSearch },
+    { path: 'search', component: SearchResults },
+    { path: 'article/:id', component: Article },
+    { path: 'person/:id', component: Person },
+    { path: '**', redirectTo: '' }
 ];
