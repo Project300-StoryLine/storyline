@@ -1,3 +1,34 @@
-<app-article-card />
-<app-article-card />
-<app-article-card />
+<main class="page">
+    <div class="topics">
+        <span class="topics-label">Browse by topic</span>
+        @for (topic of topics; track topic) {
+        <a routerLink="/search" class="topic">{{ topic }}</a>
+        }
+    </div>
+
+    <div class="layout">
+        <section class="articles">
+            <h1>Latest Articles</h1>
+            @for (article of articles; track article) {
+            <app-article-card />
+            }
+            <button class="load-more">Load more</button>
+        </section>
+
+        <aside class="sidebar">
+            <div class="box">
+                <h2>Most mentioned people</h2>
+                @for (person of people; track person) {
+                <a routerLink="/person/1" class="row">[Person name]</a>
+                }
+            </div>
+
+            <div class="box">
+                <h2>Most mentioned organisations</h2>
+                @for (org of organisations; track org) {
+                <a routerLink="/person/1" class="row">[Organisation Name]</a>
+                }
+            </div>
+        </aside>
+    </div>
+</main>
