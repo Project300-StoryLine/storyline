@@ -1,0 +1,169 @@
+.page {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 24px 40px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 40px;
+  align-items: flex-start;
+}
+
+.filters {
+  flex: 1 1 260px;
+  border: 1px solid #bbb;
+  padding: 16px;
+}
+
+.filters h2 {
+  margin: 0 0 16px;
+  font-size: 18px;
+}
+
+.filter-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  border: none;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+
+label,
+legend {
+  font-size: 14px;
+  font-weight: bold;
+}
+
+legend {
+  padding: 0;
+  margin-bottom: 6px;
+}
+
+input[type="date"],
+select {
+  height: 40px;
+  padding: 0 8px;
+  border: 1px solid #888;
+  font-size: 14px;
+  min-width: 0;
+}
+
+.checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: normal;
+}
+
+.buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.button {
+  box-sizing: border-box;
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid #888;
+  background: #fff;
+  color: #222;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.primary {
+  background: #ddd;
+}
+
+.results {
+  flex: 3 1 560px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.results-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.results-header h1 {
+  margin: 0;
+  font-size: 24px;
+}
+
+.count {
+  font-size: 14px;
+  color: #666;
+}
+
+.matches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 20px;
+  border: 1px solid #bbb;
+}
+
+.matches-label {
+  font-size: 14px;
+  color: #666;
+  margin-right: 4px;
+}
+
+.tag {
+  padding: 4px 10px;
+  border: 1px solid #999;
+  font-size: 14px;
+  color: #222;
+  text-decoration: none;
+}
+
+.result {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #ddd;
+}
+
+.headline {
+  font-size: 18px;
+  font-weight: bold;
+  color: #222;
+  text-decoration: none;
+}
+
+.headline:hover {
+  text-decoration: underline;
+}
+
+.meta {
+  margin: 0;
+  font-size: 14px;
+  color: #666;
+}
+
+.pagination {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  padding-top: 8px;
+}
