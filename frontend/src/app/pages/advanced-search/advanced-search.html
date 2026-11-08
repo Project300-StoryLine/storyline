@@ -1,1 +1,74 @@
-<p>advanced-search works!</p>
+<main class="page">
+  <h1>Advanced search</h1>
+
+  <form class="form">
+    <div class="field">
+      <label for="allWords">All of these words</label>
+      <input id="allWords" type="text" placeholder="e.g. housing budget" />
+    </div>
+
+    <div class="field">
+      <label for="exactPhrase">This exact phrase</label>
+      <input id="exactPhrase" type="text" placeholder="e.g. cost of living" />
+    </div>
+
+    <div class="field">
+      <label for="excludeWords">None of these words</label>
+      <input id="excludeWords" type="text" placeholder="e.g. sport" />
+    </div>
+
+    <div class="field">
+      <label for="entity">Person or organisation</label>
+      <input id="entity" type="text" placeholder="e.g. a minister or company" />
+    </div>
+
+    <fieldset class="field">
+      <legend>Sources</legend>
+      <div class="checkboxes">
+        @for (source of sources; track source) {
+          <label class="checkbox">
+            <input type="checkbox" />
+            {{ source }}
+          </label>
+        }
+      </div>
+    </fieldset>
+
+    <div class="row">
+      <div class="field">
+        <label for="topic">Topic</label>
+        <select id="topic">
+          @for (topic of topics; track topic) {
+            <option>{{ topic }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="country">Country</label>
+        <select id="country">
+          @for (country of countries; track country) {
+            <option>{{ country }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="field">
+        <label for="fromDate">From date</label>
+        <input id="fromDate" type="date" />
+      </div>
+
+      <div class="field">
+        <label for="toDate">To date</label>
+        <input id="toDate" type="date" />
+      </div>
+    </div>
+
+    <div class="buttons">
+      <a routerLink="/search" class="button primary">Search</a>
+      <button type="reset" class="button">Clear all</button>
+    </div>
+  </form>
+</main>
