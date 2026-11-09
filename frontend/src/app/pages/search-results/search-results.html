@@ -1,0 +1,80 @@
+<main class="page">
+  <aside class="filters">
+    <h2>Filters</h2>
+
+    <form class="filter-form">
+      <div class="row">
+        <div class="field">
+          <label for="fromDate">From</label>
+          <input id="fromDate" type="date" />
+        </div>
+        <div class="field">
+          <label for="toDate">To</label>
+          <input id="toDate" type="date" />
+        </div>
+      </div>
+
+      <fieldset class="field">
+        <legend>Source</legend>
+        @for (source of sources; track source) {
+          <label class="checkbox">
+            <input type="checkbox" />
+            {{ source }}
+          </label>
+        }
+      </fieldset>
+
+      <div class="field">
+        <label for="topic">Topic</label>
+        <select id="topic">
+          @for (topic of topics; track topic) {
+            <option>{{ topic }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="country">Country</label>
+        <select id="country">
+          @for (country of countries; track country) {
+            <option>{{ country }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="buttons">
+        <button type="button" class="button primary">Apply</button>
+        <button type="reset" class="button">Clear all</button>
+      </div>
+    </form>
+  </aside>
+
+  <section class="results">
+    <div class="results-header">
+      <h1>Results for "[search term]"</h1>
+      <span class="count">x results found</span>
+    </div>
+
+    <div class="matches">
+      <span class="matches-label">People and organisations:</span>
+      <a routerLink="/person/1" class="tag">[Person]</a>
+      <a routerLink="/person/1" class="tag">[Organisation]</a>
+      <a routerLink="/person/1" class="tag">[Person]</a>
+    </div>
+
+    @for (result of results; track result) {
+      <article class="result">
+        <a routerLink="/article/1" class="headline">[Article headline]</a>
+        <p class="meta">[Source] (Date)  [Topic]</p>
+      </article>
+    }
+
+    <nav class="pagination" aria-label="Pages">
+      <button class="button">Previous</button>
+      @for (page of pages; track page) {
+        <button class="button">{{ page }}</button>
+      }
+      <button class="button">Next</button>
+    </nav>
+  </section>
+</main>
