@@ -1,0 +1,128 @@
+.page {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 24px 40px;
+}
+
+.profile {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding-bottom: 20px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid #bbb;
+}
+
+.profile-info {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.type {
+  align-self: flex-start;
+  padding: 4px 10px;
+  border: 1px solid #999;
+  font-size: 13px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 30px;
+}
+
+.button {
+  box-sizing: border-box;
+  height: 40px;
+  padding: 0 24px;
+  border: 1px solid #888;
+  background: #fff;
+  color: #222;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.primary {
+  background: #ddd;
+}
+
+.layout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 40px;
+  align-items: flex-start;
+}
+
+.main {
+  flex: 3 1 560px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.timeline {
+  height: 170px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #999;
+  color: #666;
+}
+
+.main h2 {
+  margin: 8px 0 0;
+  font-size: 20px;
+}
+
+.result {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #ddd;
+}
+
+.headline {
+  font-size: 18px;
+  font-weight: bold;
+  color: #222;
+  text-decoration: none;
+}
+
+.headline:hover {
+  text-decoration: underline;
+}
+
+.meta {
+  margin: 0;
+  font-size: 14px;
+  color: #666;
+}
+
+.sidebar {
+  flex: 1 1 280px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.box {
+  border: 1px solid #bbb;
+  padding: 16px;
+}
+
+.box h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+
+.row {
+  display: block;
+  margin: 0;
+  padding: 10px 0;
+  border-top: 1px solid #ddd;
+  color: #222;
+  text-decoration: none;
+}

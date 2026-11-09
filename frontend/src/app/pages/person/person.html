@@ -1,1 +1,39 @@
-<p>person works!</p>
+<main class="page">
+  <div class="profile">
+    <div class="profile-info">
+      <span class="type">Person</span>
+      <h1>[Person or organisation name]</h1>
+    </div>
+    <button type="button" class="button primary">Follow</button>
+  </div>
+
+  <div class="layout">
+    <section class="main">
+      <div class="timeline">Timeline</div>
+
+      <h2>Articles mentioning [name]</h2>
+      @for (article of articles; track article) {
+        <article class="result">
+          <a routerLink="/article/1" class="headline">[Article headline]</a>
+          <p class="meta">[Source] (Date)  [Topic]</p>
+        </article>
+      }
+    </section>
+
+    <aside class="sidebar">
+      <div class="box">
+        <h2>Often mentioned with</h2>
+        @for (item of related; track item) {
+          <a routerLink="/person/1" class="row">[Person or organisation]</a>
+        }
+      </div>
+
+      <div class="box">
+        <h2>Sources covering [name]</h2>
+        @for (source of sources; track source) {
+          <p class="row">{{ source }}</p>
+        }
+      </div>
+    </aside>
+  </div>
+</main>
