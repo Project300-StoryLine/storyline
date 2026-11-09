@@ -1,1 +1,61 @@
-<p>article works!</p>
+<main class="page">
+  <article class="article">
+    <h1>[Article headline]</h1>
+
+    <div class="meta">
+      <span class="source">[Source]</span>
+      <span>(Published date and time)</span>
+      <a routerLink="/search" class="tag">[Topic]</a>
+    </div>
+
+    <div class="image">Image</div>
+
+    <p class="summary">[Summary]</p>
+
+    <div class="buttons">
+      <a href="#" class="button primary">Read full article on [Source]</a>
+      <button type="button" class="button">Save</button>
+    </div>
+
+    <section class="related">
+      <h2>Related articles</h2>
+      @for (item of related; track item) {
+        <div class="related-item">
+          <a routerLink="/article/1" class="related-headline">[Related headline]</a>
+          <p class="related-meta">[Source] (Date)</p>
+        </div>
+      }
+    </section>
+  </article>
+
+  <aside class="sidebar">
+    <h2>In this article</h2>
+
+    <div class="group">
+      <h3>People</h3>
+      <div class="tags">
+        @for (person of people; track person) {
+          <a routerLink="/person/1" class="tag">[Person name]</a>
+        }
+      </div>
+    </div>
+
+    <div class="group">
+      <h3>Organisations</h3>
+      <div class="tags">
+        @for (org of organisations; track org) {
+          <a routerLink="/person/1" class="tag">[Organisation]</a>
+        }
+      </div>
+    </div>
+
+    <div class="group">
+      <h3>Places</h3>
+      <div class="tags">
+        @for (place of places; track place) {
+          <span class="tag">[Place]</span>
+        }
+      </div>
+    </div>
+  </aside>
+</main>
