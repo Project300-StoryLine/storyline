@@ -1,0 +1,6 @@
+@StoryLineAPI_HostAddress = http://localhost:5218
+
+GET {{StoryLineAPI_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

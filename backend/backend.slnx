@@ -1,2 +1,5 @@
 <Solution>
+  <Project Path="Data/Data.csproj" Id="d296c7ce-a819-4960-b0a8-bcfbaae7a271" />
+  <Project Path="DataCollection/DataCollection.csproj" Id="5349746f-0011-4ffc-9f0b-50ce6bf8c6b0" />
+  <Project Path="StoryLineAPI/StoryLineAPI.csproj" Id="c7b2d8b3-69c0-4cad-acb9-c16f7f184bc8" />
 </Solution>
