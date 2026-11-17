@@ -230,8 +230,6 @@ namespace DataCollection.Services
                 // Event identifier and date components.
                 GlobalEventId = f[0],
                 Day = EmptyToNull(f[1]),
-                MonthYear = EmptyToNull(f[2]),
-                Year = EmptyToNull(f[3]),
 
                 // Actor 1 identification and classification.
                 Actor1Code = EmptyToNull(f[5]),

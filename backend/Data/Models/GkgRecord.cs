@@ -2,89 +2,101 @@
 {
     /// <summary>
     /// Stores an individual GDELT Global Knowledge Graph (GKG) record.
-    /// The properties correspond to the 27 fields in the original GKG dataset.
+    /// Each property represents one of the selected fields from the original
+    /// 27-field GKG dataset.
     /// </summary>
     public class GkgRecord
     {
-        // Unique identifier assigned to the GKG record.
+        // Unique identifier assigned by GDELT to this GKG record.
         public string GkgRecordId { get; set; } = string.Empty;
 
-        // Timestamp associated with the GKG record.
+        // Date and time associated with the GKG record, parsed from the
+        // dataset's DATE field.
         public DateTime RecordTimestampUtc { get; set; }
 
-        // Identifies the GDELT collection from which the record originated.
+        // Numeric identifier specifying the type of GDELT source collection:
+        // 1 = WEB (open web sources)
+        // 2 = CITATIONONLY (print, broadcast or other offline sources)
+        // 3 = CORE (CORE archive)
+        // 4 = DTIC (DTIC archive)
+        // 5 = JSTOR (JSTOR archive)
+        // 6 = NONTEXTUALSOURCE (non-textual sources, such as television broadcasts).
         public string? SourceCollectionIdentifier { get; set; }
 
-        // Publisher/domain associated with the record.
+        // Common name or domain of the news source that published the article.
         public string? SourceCommonName { get; set; }
 
-        // Original article URL.
+        // URL identifying the original article analysed by GDELT.
         public string? DocumentIdentifier { get; set; }
 
-        // Legacy counts field.
+        // Counts of detected themes, people, organisations and locations.
+        // Contains the legacy GDELT count format, including the number of
+        // occurrences and the associated item.
         public string? Counts { get; set; }
 
-        // Version 2 counts field.
-        public string? V2Counts { get; set; }
-
-        // Legacy themes field.
-        public string? Themes { get; set; }
-
-        // Version 2 themes field.
+        // Themes detected in the article, represented by GDELT theme codes.
+        // Uses the V2 format, with themes separated by semicolons and
+        // additional information such as character offsets where supplied.
         public string? V2Themes { get; set; }
 
-        // Legacy locations field.
+        // Geographic locations detected in the article, including information
+        // such as location name, country name, country code, administrative
+        // division codes and geographic coordinates where available.
         public string? Locations { get; set; }
 
-        // Version 2 locations field.
-        public string? V2Locations { get; set; }
-
-        // Legacy people field.
-        public string? Persons { get; set; }
-
-        // Version 2 people field.
+        // Person names detected in the article, with character offsets
+        // indicating their positions in the article text where supplied.
         public string? V2Persons { get; set; }
 
-        // Legacy organisations field.
-        public string? Organizations { get; set; }
-
-        // Version 2 organisations field.
+        // Organisation names detected in the article, with character offsets
+        // indicating their positions in the article text where supplied.
         public string? V2Organizations { get; set; }
 
-        // Tone and related sentiment measurements.
+        // Tone and sentiment measurements associated with the article.
+        // Includes overall tone, positive and negative scores, polarity,
+        // activity references and self/group references.
         public string? V2Tone { get; set; }
 
-        // Dates identified in the article.
+        // Dates detected in the article, including the extracted date
+        // components and associated character offsets where supplied.
         public string? Dates { get; set; }
 
-        // Global Content Analysis Measures.
+        // Global Content Analysis Measures (GCAM): a collection of coded
+        // numerical measurements describing linguistic and thematic
+        // characteristics of the article.
         public string? Gcam { get; set; }
 
-        // Main image associated with the article.
+        // URL of the primary image associated with the article, typically
+        // the image used when sharing or previewing the article.
         public string? SharingImage { get; set; }
 
-        // Other images associated with the article.
+        // URLs of additional images associated with the article.
         public string? RelatedImages { get; set; }
 
-        // Social media image embeds.
+        // Image URLs or embed information for images detected in the
+        // article's social media content.
         public string? SocialImageEmbeds { get; set; }
 
-        // Social media video embeds.
+        // Video URLs or embed information for videos detected in the
+        // article's social media content.
         public string? SocialVideoEmbeds { get; set; }
 
-        // Quotations identified in the article.
+        // Quotations extracted from the article, including the quotation text
+        // and associated character offsets and metadata where supplied.
         public string? Quotations { get; set; }
 
-        // All names identified in the article.
+        // Names of people, organisations, locations and other named entities
+        // detected in the article, with character offsets where supplied.
+        // Can include repeated occurrences of the same name.
         public string? AllNames { get; set; }
 
-        // Monetary amounts identified in the article.
+        // Numerical amounts detected in the article, including the extracted
+        // value, surrounding contextual text and character offset where supplied.
+        // Example: 50 For 80 Against
         public string? Amounts { get; set; }
 
-        // Translation information, where available.
-        public string? TranslationInfo { get; set; }
-
-        // Additional metadata supplied by GDELT.
+        // Additional article metadata supplied by GDELT, including
+        // page links, author, publication timestamp and page title.
         public string? Extras { get; set; }
     }
 }

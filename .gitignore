@@ -3,6 +3,12 @@
 ##
 ## Get latest from https://github.com/github/gitignore/blob/main/VisualStudio.gitignore
 
+# Local application configuration containing credentials
+**/appsettings.json
+
+# GDELT datasets and downloaded archives
+/data/
+
 # User-specific files
 *.rsuser
 *.suo

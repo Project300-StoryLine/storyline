@@ -11,9 +11,7 @@
         public string GlobalEventId { get; set; } = string.Empty;
 
         // Date components associated with the event.
-        public string? Day { get; set; }
-        public string? MonthYear { get; set; }
-        public string? Year { get; set; }
+        public string? Day { get; set; } // Example: 20260911
 
         // Actor 1 identification and classification.
         public string? Actor1Code { get; set; }

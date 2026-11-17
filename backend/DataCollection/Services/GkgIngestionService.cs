@@ -16,7 +16,7 @@ namespace DataCollection.Services
         private const int ExpectedFieldCount = 27;
 
         // Process records in batches to limit EF Core change-tracking overhead.
-        private const int BatchSize = 500;
+        private const int BatchSize = 100;
 
         private readonly MatchingTestDbContext _db;
 
@@ -131,7 +131,7 @@ namespace DataCollection.Services
                         continue;
                     }
 
-                    // Create a GKG record containing all 27 source fields.
+                    // Create a GKG record containing the selected source fields.
                     var record = MapRecord(fields, timestamp);
 
                     pendingRecords.Add(record);
@@ -221,7 +221,7 @@ namespace DataCollection.Services
         }
 
         /// <summary>
-        /// Maps the 27 GKG source fields onto a new GkgRecord entity.
+        /// Maps the selected GKG source fields onto a new GkgRecord entity.
         /// </summary>
         private static GkgRecord MapRecord(
             string[] fields,
@@ -240,18 +240,13 @@ namespace DataCollection.Services
 
                 // Counts and extracted themes.
                 Counts = EmptyToNull(fields[5]),
-                V2Counts = EmptyToNull(fields[6]),
-                Themes = EmptyToNull(fields[7]),
                 V2Themes = EmptyToNull(fields[8]),
 
                 // Geographic references.
                 Locations = EmptyToNull(fields[9]),
-                V2Locations = EmptyToNull(fields[10]),
 
                 // People and organisations identified in the document.
-                Persons = EmptyToNull(fields[11]),
                 V2Persons = EmptyToNull(fields[12]),
-                Organizations = EmptyToNull(fields[13]),
                 V2Organizations = EmptyToNull(fields[14]),
 
                 // Tone, dates and Global Content Analysis Measures.
@@ -265,13 +260,12 @@ namespace DataCollection.Services
                 SocialImageEmbeds = EmptyToNull(fields[20]),
                 SocialVideoEmbeds = EmptyToNull(fields[21]),
 
-                // Extracted quotations, names and monetary amounts.
+                // Extracted quotations, names and numerical amounts.
                 Quotations = EmptyToNull(fields[22]),
                 AllNames = EmptyToNull(fields[23]),
                 Amounts = EmptyToNull(fields[24]),
 
-                // Translation metadata and additional source information.
-                TranslationInfo = EmptyToNull(fields[25]),
+                // Additional article metadata.
                 Extras = EmptyToNull(fields[26])
             };
         }
