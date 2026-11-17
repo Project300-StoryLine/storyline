@@ -43,7 +43,13 @@
                 "westerntelegraph.co.uk",
                 "greenocktelegraph.co.uk",
                 "derbytelegraph.co.uk",
-                "grimsbytelegraph.co.uk"
+                "grimsbytelegraph.co.uk",
+
+                // BreakingNews.ie
+                "breakingnews.ie",
+
+                // Irish Central
+                "irishcentral.com"
             };
 
         /// <summary>

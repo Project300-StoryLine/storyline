@@ -10,8 +10,29 @@ internal class Program
 {
     static async Task Main(string[] args)
     {
-        Console.WriteLine("Matching Test GKG ingestion started.");
+        Console.WriteLine("Project 300 - Matching Test Data Ingestion");
+        Console.WriteLine("-------------------------------------------");
         Console.WriteLine();
+        Console.WriteLine("1. GKG ingestion");
+        Console.WriteLine("2. RSS ingestion");
+        Console.WriteLine("3. Both GKG and RSS ingestion");
+        Console.WriteLine("4. Exit");
+        Console.WriteLine();
+
+        Console.Write("Select an option: ");
+        string? selection = Console.ReadLine();
+
+        if (selection == "4")
+        {
+            Console.WriteLine("Exiting application.");
+            return;
+        }
+
+        if (selection != "1" && selection != "2" && selection != "3")
+        {
+            Console.WriteLine("Invalid selection.");
+            return;
+        }
 
         // Load configuration from appsettings.json.
         var configuration = new ConfigurationBuilder()
@@ -31,8 +52,36 @@ internal class Program
                 sql.CommandTimeout(180)));
 
         services.AddScoped<GkgIngestionService>();
+        services.AddScoped<RssIngestionService>();
 
         await using var serviceProvider = services.BuildServiceProvider();
+
+        // Create a scope for the selected ingestion processes.
+        await using var scope = serviceProvider.CreateAsyncScope();
+
+        if (selection == "1" || selection == "3")
+        {
+            await RunGkgIngestionAsync(scope.ServiceProvider);
+        }
+
+        if (selection == "2" || selection == "3")
+        {
+            await RunRssIngestionAsync(scope.ServiceProvider);
+        }
+
+        Console.WriteLine();
+        Console.WriteLine("Selected ingestion processes completed.");
+    }
+
+    /// <summary>
+    /// Locates extracted GKG files and imports them into MatchingTestDb.
+    /// </summary>
+    private static async Task RunGkgIngestionAsync(
+        IServiceProvider serviceProvider)
+    {
+        Console.WriteLine();
+        Console.WriteLine("GKG ingestion started.");
+        Console.WriteLine();
 
         // Locate the repository root and extracted GKG directory.
         var repositoryRoot = FindRepositoryRoot();
@@ -67,10 +116,8 @@ internal class Program
         Console.WriteLine($"Files found: {gkgFiles.Count}");
         Console.WriteLine();
 
-        // Resolve the ingestion service and process each GKG file.
-        await using var scope = serviceProvider.CreateAsyncScope();
-
-        var ingestionService = scope.ServiceProvider
+        // Resolve the GKG ingestion service and process each file.
+        var ingestionService = serviceProvider
             .GetRequiredService<GkgIngestionService>();
 
         foreach (var filePath in gkgFiles)
@@ -87,6 +134,26 @@ internal class Program
         }
 
         Console.WriteLine("GKG ingestion process completed.");
+    }
+
+    /// <summary>
+    /// Downloads configured RSS feeds and imports their articles
+    /// into MatchingTestDb.
+    /// </summary>
+    private static async Task RunRssIngestionAsync(
+        IServiceProvider serviceProvider)
+    {
+        Console.WriteLine();
+        Console.WriteLine("RSS ingestion started.");
+        Console.WriteLine();
+
+        var ingestionService = serviceProvider
+            .GetRequiredService<RssIngestionService>();
+
+        await ingestionService.ImportFeedsAsync();
+
+        Console.WriteLine();
+        Console.WriteLine("RSS ingestion process completed.");
     }
 
     /// <summary>
