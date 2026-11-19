@@ -24,6 +24,15 @@ namespace StoryLineAPI
             builder.Services.AddSingleton(bqClient);
             builder.Services.AddScoped<BigQuerySearchService>();
 
+            // CORS
+            builder.Services.AddCors(options =>
+            {
+                options.AddPolicy("Frontend", policy =>
+                    policy.WithOrigins("http://localhost:4200")
+                          .AllowAnyHeader()
+                          .AllowAnyMethod());
+            });
+
             var app = builder.Build();
 
             // Configure the HTTP request pipeline.
@@ -33,10 +42,10 @@ namespace StoryLineAPI
             }
 
             app.UseHttpsRedirection();
-
+            app.UseCors("Frontend");
             app.UseAuthorization();
 
-          
+
             // Advanced search: runs a GDELT search on BigQuery
             app.MapPost("/api/gdelt-search", async (GdeltSearchRequest request, BigQuerySearchService search) =>
             {
