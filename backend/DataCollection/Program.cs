@@ -1,8 +1,10 @@
 ﻿using Data;
+using Data.Data.Services;
 using DataCollection.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.ML;
 
 namespace DataCollection;
 
@@ -10,7 +12,44 @@ internal class Program
 {
     static async Task Main(string[] args)
     {
-        Console.WriteLine("Project 300 - Matching Test Data Ingestion");
+        // Load configuration.
+        var configuration = new ConfigurationBuilder()
+            .SetBasePath(AppContext.BaseDirectory)
+            .AddJsonFile("appsettings.json", optional: false)
+            .Build();
+
+        // Get connection string.
+        var connectionString = configuration.GetConnectionString("MatchingTestDb")
+            ?? throw new InvalidOperationException(
+                "MatchingTestDb connection string was not found.");
+
+        // Configure and create DbContext.
+        var options = new DbContextOptionsBuilder<MatchingTestDbContext>()
+            .UseSqlServer(connectionString, sql =>
+                sql.CommandTimeout(380))
+            .Options;
+
+        await using var context = new MatchingTestDbContext(options);
+
+        // Import articles.
+        var result = await ArticleImportService.MatchAndSaveAsync(context);
+
+        // Display import statistics.
+        Console.WriteLine("Article Import Results");
+        Console.WriteLine("----------------------");
+
+        Console.WriteLine($"RSS articles: {result.TotalRssArticles}");
+
+        Console.WriteLine($"Matched: {result.MatchedArticles}");
+
+        Console.WriteLine($"Unmatched: {result.UnmatchedArticles}");
+
+        Console.WriteLine($"Converted: {result.ConvertedArticles}");
+
+        Console.WriteLine($"Inserted into database: {result.InsertedArticles}");
+
+        Console.WriteLine($"Skipped duplicates: {result.SkippedDuplicates}");
+        /*Console.WriteLine("Project 300 - Matching Test Data Ingestion");
         Console.WriteLine("-------------------------------------------");
         Console.WriteLine();
         Console.WriteLine("1. GKG ingestion");
@@ -70,7 +109,7 @@ internal class Program
         }
 
         Console.WriteLine();
-        Console.WriteLine("Selected ingestion processes completed.");
+        Console.WriteLine("Selected ingestion processes completed.");*/
     }
 
     /// <summary>

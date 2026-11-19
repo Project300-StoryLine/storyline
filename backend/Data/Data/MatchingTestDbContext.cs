@@ -14,6 +14,7 @@ public class MatchingTestDbContext : DbContext
     public DbSet<GkgRecord> GkgRecords => Set<GkgRecord>();
     public DbSet<RssArticle> RssArticles => Set<RssArticle>();
     public DbSet<IngestionFile> IngestionFiles => Set<IngestionFile>();
+    public DbSet<Article> Articles => Set<Article>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
