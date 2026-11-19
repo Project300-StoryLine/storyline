@@ -1,5 +1,7 @@
 using Google.Apis.Auth.OAuth2;
 using Google.Cloud.BigQuery.V2;
+using StoryLineAPI.Models;
+using StoryLineAPI.Services;
 
 namespace StoryLineAPI
 {
@@ -20,6 +22,7 @@ namespace StoryLineAPI
             var credential = GoogleCredential.FromFile(bqSettings["CredentialsPath"]);
             var bqClient = BigQueryClient.Create(bqSettings["ProjectId"], credential);
             builder.Services.AddSingleton(bqClient);
+            builder.Services.AddScoped<BigQuerySearchService>();
 
             var app = builder.Build();
 
@@ -33,23 +36,20 @@ namespace StoryLineAPI
 
             app.UseAuthorization();
 
-            // checks the BigQuery connection with a dry run
-            // A dry run is free. It only asks how much the query would scan
-            app.MapGet("/api/bigquery-test", async (BigQueryClient client) =>
+          
+            // Advanced search: runs a GDELT search on BigQuery
+            app.MapPost("/api/gdelt-search", async (GdeltSearchRequest request, BigQuerySearchService search) =>
             {
-                var sql = @"SELECT DocumentIdentifier
-                            FROM `gdelt-bq.gdeltv2.gkg_partitioned`
-                            WHERE _PARTITIONTIME = TIMESTAMP('2026-11-17')
-                            LIMIT 5";
-
-                var job = await client.CreateQueryJobAsync(sql, parameters: null,
-                    new QueryOptions { DryRun = true });
-
-                return Results.Ok(new
+                try
                 {
-                    connected = true,
-                    bytesWouldProcess = job.Resource.Statistics.TotalBytesProcessed
-                });
+                    var result = await search.SearchAsync(request);
+                    return Results.Ok(result);
+                }
+                catch (GdeltSearchException ex)
+                {
+                    // A problem the user can fix: bad dates, too big, etc.
+                    return Results.BadRequest(new { error = ex.Message });
+                }
             });
 
             var summaries = new[]

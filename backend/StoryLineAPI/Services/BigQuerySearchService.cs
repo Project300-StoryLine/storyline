@@ -1,5 +1,6 @@
 ﻿using Google.Cloud.BigQuery.V2;
 using StoryLineAPI.Models;
+using Google;
 
 namespace StoryLineAPI.Services
 {
@@ -68,6 +69,72 @@ namespace StoryLineAPI.Services
             }
 
             return null;
+        }
+
+        // Runs a search from start to finish and returns clean results
+        // Throws GdeltSearchException with a user friendly message if the search cant go ahead
+        public async Task<GdeltSearchResult> SearchAsync(GdeltSearchRequest request)
+        {
+            // Check the request
+            var error = Validate(request);
+            if (error != null)
+                throw new GdeltSearchException(error);
+
+            // Build the SQL and parameters
+            var (sql, parameters) = GdeltQueryBuilder.BuildSql(request);
+
+            try
+            {
+                // Dry run: free, just asks how much the query would scan
+                var dryRun = await _client.CreateQueryJobAsync(sql, parameters,
+                    new QueryOptions { DryRun = true });
+
+                var estimatedBytes = dryRun.Resource.Statistics.TotalBytesProcessed ?? 0;
+
+                if (estimatedBytes > _maxBytesBilled)
+                    throw new GdeltSearchException(
+                        "This search is too large. Try fewer days or remove the topic filter.");
+
+                // Run it for real. MaximumBytesBilled is a second safety net:
+                // BigQuery itself refuses if the query would go over the limit
+                var results = await _client.ExecuteQueryAsync(sql, parameters,
+                    new QueryOptions { MaximumBytesBilled = _maxBytesBilled });
+
+                // Turn each row into a clean GdeltArticle
+                var articles = new List<GdeltArticle>();
+
+                foreach (var row in results)
+                {
+                    var url = row["DocumentIdentifier"] as string ?? "";
+                    var title = GdeltParser.CleanTitle(row["Title"] as string);
+
+                    articles.Add(new GdeltArticle
+                    {
+                        // Some articles have no title in GDELT, so fall back to the URL
+                        Title = title != "" ? title : url,
+                        Url = url,
+                        SourceName = row["SourceCommonName"] as string ?? "",
+                        PublishedAt = GdeltParser.ParseGdeltDate((long)row["DATE"]),
+                        People = GdeltParser.ParseNames(row["V2Persons"] as string),
+                        Organisations = GdeltParser.ParseNames(row["V2Organizations"] as string),
+                        Tone = GdeltParser.ParseTone(row["V2Tone"] as string)
+                    });
+                }
+
+                // Send it all back
+                return new GdeltSearchResult
+                {
+                    Results = articles,
+                    Count = articles.Count,
+                    BytesProcessed = estimatedBytes
+                };
+            }
+            catch (GoogleApiException ex)
+            {
+                // Anything BigQuery itself rejected, including going over MaximumBytesBilled
+                throw new GdeltSearchException(
+                    "The search couldn't be run on BigQuery. Try a smaller search.", ex);
+            }
         }
 
         private static bool TooLong(string? text) =>
