@@ -9,9 +9,11 @@
     <div class="layout">
         <section class="articles">
             <h1>Latest Articles</h1>
-            @for (article of articles; track article) {
-            <app-article-card />
+            <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            @for (article of articles(); track article.id) {
+                <app-article-card [article]="article" />
             }
+            </div>
             <button class="load-more">Load more</button>
         </section>
 
