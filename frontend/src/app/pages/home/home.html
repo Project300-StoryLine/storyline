@@ -1,36 +1,92 @@
-<main class="page">
-    <div class="topics">
-        <span class="topics-label">Browse by topic</span>
-        @for (topic of topics; track topic) {
-        <a routerLink="/search" class="topic">{{ topic }}</a>
+<main class="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-5 sm:px-6 lg:px-8 lg:py-8">
+
+  <!-- Title -->
+  <div class="flex flex-col gap-1.5">
+    <span class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-300">
+      {{ today | date: 'EEEE d MMMM' }}
+    </span>
+    <h1 class="font-display text-3xl font-extrabold tracking-tight lg:text-4xl">Today in Ireland</h1>
+  </div>
+
+  <!-- Topic chips: scroll sideways on phones -->
+  <nav aria-label="Topics" class="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+    @for (topic of topics; track topic) {
+      <button type="button" (click)="selectedTopic.set(topic)"
+              class="h-9 shrink-0 rounded-full border px-3.5 text-sm font-semibold"
+              [class]="topic === selectedTopic()
+                ? 'border-slate-900 bg-slate-900 text-white dark:border-white dark:bg-white dark:text-slate-950'
+                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'">
+        {{ topic }}
+      </button>
+    }
+  </nav>
+
+  <div class="flex flex-col gap-8 lg:flex-row lg:items-start">
+
+    <!-- Main column -->
+    <div class="flex min-w-0 flex-1 flex-col gap-8">
+
+      <!-- Top story -->
+      @if (topStory(); as story) {
+        <article class="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm md:flex-row dark:border-slate-800 dark:bg-slate-900">
+          @if (story.imageUrl) {
+            <img [src]="story.imageUrl" alt="" class="aspect-video w-full object-cover md:aspect-auto md:w-1/2" />
+          }
+          <div class="flex flex-1 flex-col justify-center gap-3.5 p-5 lg:p-7">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Top story</span>
+            <a [routerLink]="['/article', story.id]"
+               class="font-display text-2xl font-extrabold leading-tight tracking-tight hover:text-indigo-600 lg:text-3xl dark:hover:text-indigo-400">
+              {{ story.title }}
+            </a>
+            <p class="text-slate-700 dark:text-slate-300">{{ story.content }}</p>
+            <span class="text-sm text-slate-500 dark:text-slate-400">
+              {{ story.source }} · {{ story.pubDate | date: 'HH:mm' }}
+            </span>
+            <a [routerLink]="['/article', story.id]"
+               class="mt-1 self-start rounded-xl bg-indigo-600 px-5 py-2.5 font-semibold text-white hover:bg-indigo-700 dark:bg-indigo-400 dark:text-slate-950 dark:hover:bg-indigo-300">
+              Read more
+            </a>
+          </div>
+        </article>
+      }
+
+      <!-- Latest -->
+      <section class="flex flex-col gap-4">
+        <h2 class="font-display text-xl font-bold">Latest</h2>
+        <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          @for (article of latest(); track article.id) {
+            <app-article-card [article]="article" />
+          } @empty {
+            <p class="text-slate-500 dark:text-slate-400">No {{ selectedTopic() }} articles yet.</p>
+          }
+        </div>
+      </section>
+    </div>
+
+    <!-- Sidebar (desktop only) -->
+    <aside class="hidden w-80 shrink-0 flex-col gap-5 lg:flex">
+      <section class="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+        <h2 class="mb-2 font-display text-lg font-bold">Most mentioned this week</h2>
+        @for (item of mostMentioned; track item.name) {
+          <div class="flex items-center gap-3 border-t border-slate-200 py-2.5 first:border-t-0 dark:border-slate-800">
+            <span class="flex size-10 shrink-0 items-center justify-center bg-indigo-100 text-xs font-extrabold text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200"
+                  [class]="item.kind === 'Person' ? 'rounded-full' : 'rounded-lg'">
+              {{ item.initials }}
+            </span>
+            <div class="flex min-w-0 flex-1 flex-col">
+              <a href="#" class="font-semibold hover:text-indigo-600 dark:hover:text-indigo-400">{{ item.name }}</a>
+              <span class="text-sm text-slate-500 dark:text-slate-400">{{ item.kind }}</span>
+            </div>
+          </div>
         }
-    </div>
+      </section>
 
-    <div class="layout">
-        <section class="articles">
-            <h1>Latest Articles</h1>
-            <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            @for (article of articles(); track article.id) {
-                <app-article-card [article]="article" />
-            }
-            </div>
-            <button class="load-more">Load more</button>
-        </section>
+      <section class="flex flex-col gap-3 rounded-2xl bg-indigo-50 p-5 dark:bg-indigo-950">
+        <h2 class="font-display text-lg font-bold text-indigo-950 dark:text-indigo-100">Build your own feed</h2>
+        <p class="text-sm text-slate-700 dark:text-slate-300">Follow people and organisations and StoryLine will gather every story they appear in.</p>
+        <a routerLink="/signup" class="self-start rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 dark:bg-indigo-400 dark:text-slate-950">Create an account</a>
+      </section>
+    </aside>
 
-        <aside class="sidebar">
-            <div class="box">
-                <h2>Most mentioned people</h2>
-                @for (person of people; track person) {
-                <a routerLink="/person/1" class="row">[Person name]</a>
-                }
-            </div>
-
-            <div class="box">
-                <h2>Most mentioned organisations</h2>
-                @for (org of organisations; track org) {
-                <a routerLink="/person/1" class="row">[Organisation Name]</a>
-                }
-            </div>
-        </aside>
-    </div>
+  </div>
 </main>
