@@ -18,8 +18,8 @@ namespace StoryLineAPI.Services
         // Longest text we accept in a text box, to stop silly inputs
         private const int MaxTextLength = 100;     
 
-        // The BigQueryClient comes from Program.cs (AddSingleton),
-        // the limits come from appsettings.json
+        // BigQueryClient comes from Program.cs
+        // limits come from appsettings.json
         public BigQuerySearchService(BigQueryClient client, IConfiguration config)
         {
             _client = client;
@@ -113,6 +113,7 @@ namespace StoryLineAPI.Services
                         // Some articles have no title in GDELT, so fall back to the URL
                         Title = title != "" ? title : url,
                         Url = url,
+                        ImageUrl = row["SharingImage"] as string,
                         SourceName = row["SourceCommonName"] as string ?? "",
                         PublishedAt = GdeltParser.ParseGdeltDate((long)row["DATE"]),
                         People = GdeltParser.ParseNames(row["V2Persons"] as string),

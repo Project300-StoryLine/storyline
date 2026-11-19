@@ -5,7 +5,7 @@ namespace StoryLineAPI.Services
 {
     // Builds the BigQuery SQL for a GDELT search
     // Only builds text and parameters, it never talks to BigQuery itself
-    public class GdeltQueryBuilder
+    public static class GdeltQueryBuilder
     {
         // Most results returned by one search
         public const int MaxResults = 100;
@@ -113,6 +113,7 @@ namespace StoryLineAPI.Services
                   DATE,
                   SourceCommonName,
                   DocumentIdentifier,
+                  SharingImage,
                   REGEXP_EXTRACT(Extras, r'<PAGE_TITLE>(.*?)</PAGE_TITLE>') AS Title,
                   V2Persons,
                   V2Organizations,
