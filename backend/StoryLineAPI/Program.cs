@@ -1,4 +1,6 @@
 
+using Microsoft.EntityFrameworkCore;
+using Data;
 namespace StoryLineAPI
 {
     public class Program
@@ -6,12 +8,25 @@ namespace StoryLineAPI
         public static void Main(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
-
+            var MyAllowSpecificOrigins = "_myAllowSpecificOrigins";
             // Add services to the container.
-            builder.Services.AddAuthorization();
-
             // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
             builder.Services.AddOpenApi();
+
+            builder.Services.AddDbContext<Project300DbContext>(options =>
+                options.UseSqlServer(
+                    builder.Configuration.GetConnectionString("NewsDatabase")));
+
+            Project300DbContext db = new Project300DbContext();
+
+            builder.Services.AddCors(options =>
+            {
+                options.AddPolicy(name: MyAllowSpecificOrigins,
+                                  policy =>
+                                  {
+                                      policy.WithOrigins("http://localhost:4200").AllowAnyHeader().AllowAnyMethod();
+                                  });
+            });
 
             var app = builder.Build();
 
@@ -22,29 +37,22 @@ namespace StoryLineAPI
             }
 
             app.UseHttpsRedirection();
-
-            app.UseAuthorization();
-
-            var summaries = new[]
+            app.UseCors(MyAllowSpecificOrigins);
+            app.MapGet("/articles", () =>
             {
-                "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"
-            };
+                return db.Articles.ToList();
 
-            app.MapGet("/weatherforecast", (HttpContext httpContext) =>
-            {
-                var forecast = Enumerable.Range(1, 5).Select(index =>
-                    new WeatherForecast
-                    {
-                        Date = DateOnly.FromDateTime(DateTime.Now.AddDays(index)),
-                        TemperatureC = Random.Shared.Next(-20, 55),
-                        Summary = summaries[Random.Shared.Next(summaries.Length)]
-                    })
-                    .ToArray();
-                return forecast;
             })
-            .WithName("GetWeatherForecast");
+            .WithName("GetArticles");
+
+            app.MapGet("/articles/{id}", async (string id) =>
+            {
+                return await db.Articles.FindAsync(id);
+            })
+            .WithName("GetArticleByID");
 
             app.Run();
+
         }
     }
 }

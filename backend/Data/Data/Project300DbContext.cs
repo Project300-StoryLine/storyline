@@ -5,6 +5,11 @@ namespace Data;
 
 public class Project300DbContext : DbContext
 {
+
+    public Project300DbContext()
+    {
+
+    }
     public Project300DbContext(DbContextOptions<Project300DbContext> options)
         : base(options)
     {
