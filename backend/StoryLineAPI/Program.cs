@@ -37,9 +37,11 @@ namespace StoryLineAPI
 
             app.UseHttpsRedirection();
             app.UseCors(MyAllowSpecificOrigins);
-            app.MapGet("/articles", async (Project300DbContext db) =>
+            app.MapGet("/articles", async (int? limit, Project300DbContext db) =>
             {
-                return db.Articles.Take(100).ToList();
+                int batchLimit = limit ?? 100;
+
+                return db.Articles.Take(batchLimit).ToList();
 
             })
             .WithName("GetArticles");
