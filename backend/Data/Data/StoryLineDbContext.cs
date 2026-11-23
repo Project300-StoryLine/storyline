@@ -3,14 +3,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Data;
 
-public class Project300DbContext : DbContext
+public class StoryLineDbContext : DbContext, IIngestionDbContext
 {
 
-    public Project300DbContext()
+    public StoryLineDbContext()
     {
 
     }
-    public Project300DbContext(DbContextOptions<Project300DbContext> options)
+    public StoryLineDbContext(DbContextOptions<StoryLineDbContext> options)
         : base(options)
     {
     }

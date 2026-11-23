@@ -13,7 +13,7 @@ namespace StoryLineAPI
             // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
             builder.Services.AddOpenApi();
 
-            builder.Services.AddDbContext<Project300DbContext>(options =>
+            builder.Services.AddDbContext<StoryLineDbContext>(options =>
                 options.UseSqlServer(
                     builder.Configuration.GetConnectionString("StoryLine")));
 
@@ -37,7 +37,7 @@ namespace StoryLineAPI
 
             app.UseHttpsRedirection();
             app.UseCors(MyAllowSpecificOrigins);
-            app.MapGet("/articles", async (int? limit, Project300DbContext db) =>
+            app.MapGet("/articles", async (int? limit, StoryLineDbContext db) =>
             {
                 int batchLimit = limit ?? 100;
 
@@ -46,7 +46,7 @@ namespace StoryLineAPI
             })
             .WithName("GetArticles");
 
-            app.MapGet("/articles/{id}", async (Guid id, Project300DbContext db) =>
+            app.MapGet("/articles/{id}", async (Guid id, StoryLineDbContext db) =>
             {
                 return await db.Articles.FindAsync(id);
             })
