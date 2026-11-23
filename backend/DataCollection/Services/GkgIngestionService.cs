@@ -192,7 +192,7 @@ namespace DataCollection.Services
 
                 // Counts and extracted themes.
                 Counts = EmptyToNull(fields[5]),
-                V2Themes = EmptyToNull(fields[8]),
+                V2Themes = EmptyToNull(fields[7]),
 
                 // Geographic references.
                 Locations = EmptyToNull(fields[9]),

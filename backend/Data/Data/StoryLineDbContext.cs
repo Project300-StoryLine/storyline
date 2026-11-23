@@ -16,6 +16,8 @@ public class StoryLineDbContext : DbContext, IIngestionDbContext
     public DbSet<EventRecord> EventRecords => Set<EventRecord>();
     public DbSet<MentionRecord> MentionRecords => Set<MentionRecord>();
     public DbSet<IngestionFile> IngestionFiles => Set<IngestionFile>();
+    public DbSet<GkgTheme> GkgThemes => Set<GkgTheme>();
+    public DbSet<ArticleThemes> ArticleThemes => Set<ArticleThemes>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -166,6 +168,46 @@ public class StoryLineDbContext : DbContext, IIngestionDbContext
             // Support filtering manifest entries by status or dataset type.
             entity.HasIndex(file => file.Status);
             entity.HasIndex(file => file.DatasetType);
+        });
+
+        // Configure the GKG theme reference entity.
+        modelBuilder.Entity<GkgTheme>(entity =>
+        {
+            entity.HasKey(theme => theme.Code);
+
+            entity.Property(theme => theme.Code)
+                .IsRequired()
+                .HasMaxLength(256);
+
+            entity.Property(theme => theme.Label)
+                .IsRequired()
+                .HasMaxLength(512);
+        });
+
+        // Configure the ArticleThemes many-to-many association entity.
+        modelBuilder.Entity<ArticleThemes>(entity =>
+        {
+            entity.HasKey(association => new
+            {
+                association.ArticleId,
+                association.GkgThemeCode
+            });
+
+            entity.Property(association => association.GkgThemeCode)
+                .IsRequired()
+                .HasMaxLength(256);
+
+            entity.HasOne(association => association.Article)
+                .WithMany(article => article.Themes)
+                .HasForeignKey(association => association.ArticleId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(association => association.GkgTheme)
+                .WithMany(theme => theme.ArticleThemes)
+                .HasForeignKey(association => association.GkgThemeCode)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasIndex(association => association.GkgThemeCode);
         });
     }
 }

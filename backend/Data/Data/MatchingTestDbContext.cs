@@ -13,6 +13,8 @@ public class MatchingTestDbContext : DbContext, IIngestionDbContext
 
     public DbSet<Article> Articles => Set<Article>();
     public DbSet<IngestionFile> IngestionFiles => Set<IngestionFile>();
+    public DbSet<GkgTheme> GkgThemes => Set<GkgTheme>();
+    public DbSet<ArticleThemes> ArticleThemes => Set<ArticleThemes>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -86,6 +88,54 @@ public class MatchingTestDbContext : DbContext, IIngestionDbContext
 
             entity.HasIndex(file => file.Status);
             entity.HasIndex(file => file.DatasetType);
+        });
+
+        // Configure the GkgTheme reference entity.
+        modelBuilder.Entity<GkgTheme>(entity =>
+        {
+            entity.ToTable("GkgThemes");
+
+            entity.HasKey(theme => theme.Code);
+
+            entity.Property(theme => theme.Code)
+                .HasMaxLength(256)
+                .IsRequired();
+
+            entity.Property(theme => theme.Label)
+                .HasMaxLength(512)
+                .IsRequired();
+        });
+
+        // Configure the ArticleThemes join entity.
+        modelBuilder.Entity<ArticleThemes>(entity =>
+        {
+            entity.ToTable("ArticleThemes");
+
+            // Composite primary key prevents duplicate theme associations.
+            entity.HasKey(articleTheme => new
+            {
+                articleTheme.ArticleId,
+                articleTheme.GkgThemeCode
+            });
+
+            entity.Property(articleTheme => articleTheme.GkgThemeCode)
+                .HasMaxLength(256)
+                .IsRequired();
+
+            // Article relationship.
+            entity.HasOne(articleTheme => articleTheme.Article)
+                .WithMany(article => article.Themes)
+                .HasForeignKey(articleTheme => articleTheme.ArticleId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // Theme relationship.
+            entity.HasOne(articleTheme => articleTheme.GkgTheme)
+                .WithMany(theme => theme.ArticleThemes)
+                .HasForeignKey(articleTheme => articleTheme.GkgThemeCode)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // Support lookups of articles associated with a theme.
+            entity.HasIndex(articleTheme => articleTheme.GkgThemeCode);
         });
     }
 }

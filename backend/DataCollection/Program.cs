@@ -52,20 +52,23 @@ internal class Program
         Console.WriteLine("1. GKG parsing test");
         Console.WriteLine("2. RSS ingestion test");
         Console.WriteLine("3. Run complete article matching pipeline");
-        Console.WriteLine("4. Exit");
+        Console.WriteLine("4. Import GKG theme dictionary");
+        Console.WriteLine("5. Populate article theme associations");
+        Console.WriteLine("6. Exit");
         Console.WriteLine();
 
         Console.Write("Select an option: ");
         string? selection = Console.ReadLine();
 
-        if (selection == "4")
+        if (selection == "6")
         {
             Console.WriteLine("Exiting application.");
             return;
         }
 
         if (selection != "1" && selection != "2" &&
-            selection != "3")
+            selection != "3" && selection != "4" &&
+            selection != "5")
         {
             Console.WriteLine("Invalid selection.");
             return;
@@ -107,6 +110,8 @@ internal class Program
         services.AddScoped<ArticleMatchingService>();
         services.AddScoped<ArticleIngestionService>();
         services.AddScoped<ArticleMatchingPipeline>();
+        services.AddScoped<GkgThemeDictionaryImportService>();
+        services.AddScoped<ArticleThemeAssociationService>();
 
         await using var serviceProvider = services.BuildServiceProvider();
 
@@ -141,6 +146,14 @@ internal class Program
 
             case "3":
                 await RunArticleMatchingPipelineAsync(scope.ServiceProvider);
+                break;
+
+            case "4":
+                await RunGkgThemeDictionaryImportAsync(scope.ServiceProvider);
+                break;
+
+            case "5":
+                await RunArticleThemeAssociationAsync(scope.ServiceProvider);
                 break;
         }
 
@@ -240,7 +253,7 @@ internal class Program
 
         if (gkgFiles.Count == 0)
         {
-            Console.WriteLine("No extracted GKG files were found.");
+            Console.WriteLine("No extracted GKG files were found");
             return;
         }
 
@@ -250,6 +263,42 @@ internal class Program
             .GetRequiredService<ArticleMatchingPipeline>();
 
         await pipeline.RunAsync(gkgFiles);
+    }
+
+    /// <summary>
+    /// Imports the GKG theme reference dictionary into the selected database.
+    /// </summary>
+    private static async Task RunGkgThemeDictionaryImportAsync(
+        IServiceProvider serviceProvider)
+    {
+        Console.WriteLine();
+        Console.WriteLine("Starting GKG theme dictionary import.");
+
+        var importService = serviceProvider
+            .GetRequiredService<GkgThemeDictionaryImportService>();
+
+        await importService.ImportAsync();
+    }
+
+    /// <summary>
+    /// Populates ArticleThemes associations from existing Article.V2Themes data.
+    /// </summary>
+    private static async Task RunArticleThemeAssociationAsync(
+        IServiceProvider serviceProvider)
+    {
+        Console.WriteLine();
+        Console.WriteLine("Starting article theme association process.");
+
+        var associationService = serviceProvider
+            .GetRequiredService<ArticleThemeAssociationService>();
+
+        var result = await associationService.PopulateAssociationsAsync();
+
+        Console.WriteLine();
+        Console.WriteLine("Association processing summary:");
+        Console.WriteLine($"Articles processed: {result.ArticlesProcessed}");
+        Console.WriteLine($"Associations created: {result.AssociationsCreated}");
+        Console.WriteLine($"Unknown theme codes: {result.UnknownThemeCodes}");
     }
 
     /// <summary>

@@ -11,6 +11,10 @@ public interface IIngestionDbContext
 
     DbSet<IngestionFile> IngestionFiles { get; }
 
+    DbSet<GkgTheme> GkgThemes { get; }
+
+    DbSet<ArticleThemes> ArticleThemes { get; }
+
     DatabaseFacade Database { get; }
 
     ChangeTracker ChangeTracker { get; }

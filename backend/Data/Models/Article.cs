@@ -77,6 +77,10 @@
         // and the identification of developing situations.
         public string? Counts { get; set; }
 
+        // Themes associated with this article.
+        // Provides a relational association with the GkgTheme reference table.
+        public ICollection<ArticleThemes> Themes { get; set; } = new List<ArticleThemes>();
+
         // Themes detected in the article, represented by GDELT theme codes.
         // Uses the V2 format, with themes separated by semicolons and
         // additional information such as character offsets where supplied.

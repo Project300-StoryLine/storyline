@@ -138,6 +138,22 @@ namespace Data.Migrations.StoryLine
                     b.ToTable("Articles");
                 });
 
+            modelBuilder.Entity("Data.Models.ArticleThemes", b =>
+                {
+                    b.Property<Guid>("ArticleId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("GkgThemeCode")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.HasKey("ArticleId", "GkgThemeCode");
+
+                    b.HasIndex("GkgThemeCode");
+
+                    b.ToTable("ArticleThemes");
+                });
+
             modelBuilder.Entity("Data.Models.EventRecord", b =>
                 {
                     b.Property<string>("GlobalEventId")
@@ -283,6 +299,22 @@ namespace Data.Migrations.StoryLine
                     b.HasIndex("EventCode");
 
                     b.ToTable("EventRecords");
+                });
+
+            modelBuilder.Entity("Data.Models.GkgTheme", b =>
+                {
+                    b.Property<string>("Code")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("nvarchar(512)");
+
+                    b.HasKey("Code");
+
+                    b.ToTable("GkgThemes");
                 });
 
             modelBuilder.Entity("Data.Models.IngestionFile", b =>
@@ -443,6 +475,35 @@ namespace Data.Migrations.StoryLine
                         .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("Story");
+                });
+
+            modelBuilder.Entity("Data.Models.ArticleThemes", b =>
+                {
+                    b.HasOne("Data.Models.Article", "Article")
+                        .WithMany("Themes")
+                        .HasForeignKey("ArticleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Data.Models.GkgTheme", "GkgTheme")
+                        .WithMany("ArticleThemes")
+                        .HasForeignKey("GkgThemeCode")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Article");
+
+                    b.Navigation("GkgTheme");
+                });
+
+            modelBuilder.Entity("Data.Models.Article", b =>
+                {
+                    b.Navigation("Themes");
+                });
+
+            modelBuilder.Entity("Data.Models.GkgTheme", b =>
+                {
+                    b.Navigation("ArticleThemes");
                 });
 
             modelBuilder.Entity("Data.Models.Story", b =>
