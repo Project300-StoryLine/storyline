@@ -1,74 +1,97 @@
-<main class="page">
-  <h1>Advanced search</h1>
+<main class="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-6 sm:px-6 lg:py-10">
 
-  <form class="form">
-    <div class="field">
-      <label for="allWords">All of these words</label>
-      <input id="allWords" type="text" placeholder="e.g. housing budget" />
+  <div class="flex flex-col gap-2">
+    <h1 class="font-display text-3xl font-extrabold tracking-tight">Advanced search</h1>
+    <p class="text-slate-500 dark:text-slate-400">
+      Search the GDELT news archive by keyword, person, organisation and topic.
+      It looks beyond StoryLine's own feed, so it can take a few seconds.
+    </p>
+  </div>
+
+  <form [formGroup]="form" (ngSubmit)="search()" novalidate
+        class="flex flex-col gap-6 rounded-2xl border border-slate-200 bg-white p-5 sm:p-7 dark:border-slate-800 dark:bg-slate-900">
+
+    <!-- Text filters -->
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div class="flex flex-col gap-1.5 sm:col-span-2">
+        <label for="keywords" class="text-sm font-semibold text-slate-700 dark:text-slate-300">Keywords</label>
+        <input id="keywords" type="text" formControlName="keywords" maxlength="100" placeholder="Words in the headline, e.g. budget"
+               class="field-input" />
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <label for="person" class="text-sm font-semibold text-slate-700 dark:text-slate-300">Person</label>
+        <input id="person" type="text" formControlName="person" maxlength="100" placeholder="e.g. a minister or TD"
+               class="field-input" />
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <label for="organisation" class="text-sm font-semibold text-slate-700 dark:text-slate-300">Organisation</label>
+        <input id="organisation" type="text" formControlName="organisation" maxlength="100" placeholder="e.g. HSE, European Union"
+               class="field-input" />
+      </div>
+
+      <div class="flex flex-col gap-1.5 sm:col-span-2">
+        <label for="topic" class="text-sm font-semibold text-slate-700 dark:text-slate-300">Topic</label>
+        <select id="topic" formControlName="topic"
+                class="field-input">
+          <option value="">Any topic</option>
+          @for (topic of topics; track topic) {
+            <option [value]="topic">{{ topic }}</option>
+          }
+        </select>
+      </div>
     </div>
 
-    <div class="field">
-      <label for="exactPhrase">This exact phrase</label>
-      <input id="exactPhrase" type="text" placeholder="e.g. cost of living" />
-    </div>
-
-    <div class="field">
-      <label for="excludeWords">None of these words</label>
-      <input id="excludeWords" type="text" placeholder="e.g. sport" />
-    </div>
-
-    <div class="field">
-      <label for="entity">Person or organisation</label>
-      <input id="entity" type="text" placeholder="e.g. a minister or company" />
-    </div>
-
-    <fieldset class="field">
-      <legend>Sources</legend>
-      <div class="checkboxes">
-        @for (source of sources; track source) {
-          <label class="checkbox">
-            <input type="checkbox" />
-            {{ source }}
+    <!-- Sources -->
+    <fieldset>
+      <legend class="mb-1 text-sm font-semibold text-slate-700 dark:text-slate-300">Sources</legend>
+      <p class="mb-3 text-sm text-slate-500 dark:text-slate-400">Leave all unticked to search every source.</p>
+      <div class="flex flex-wrap gap-2">
+        @for (source of sources; track source.label) {
+          <label class="flex h-10 cursor-pointer items-center gap-2 rounded-full border px-3.5 text-sm font-semibold transition"
+                 [class]="selectedSources().includes(source.label)
+                   ? 'border-indigo-600 bg-indigo-50 text-indigo-800 dark:border-indigo-400 dark:bg-indigo-950 dark:text-indigo-200'
+                   : 'border-slate-200 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800'">
+            <input type="checkbox" class="size-4 accent-indigo-600"
+                   [checked]="selectedSources().includes(source.label)" (change)="toggleSource(source.label)" />
+            {{ source.label }}
           </label>
         }
       </div>
     </fieldset>
 
-    <div class="row">
-      <div class="field">
-        <label for="topic">Topic</label>
-        <select id="topic">
-          @for (topic of topics; track topic) {
-            <option>{{ topic }}</option>
-          }
-        </select>
+    <!-- Dates (required, max 7 days) -->
+    <fieldset class="flex flex-col gap-3">
+      <legend class="mb-1 text-sm font-semibold text-slate-700 dark:text-slate-300">Date range</legend>
+      <p class="mb-2 text-sm text-slate-500 dark:text-slate-400">Up to {{ maxDays }} days at a time.</p>
+      <div class="grid grid-cols-2 gap-4">
+        <div class="flex flex-col gap-1.5">
+          <label for="fromDate" class="text-sm text-slate-600 dark:text-slate-400">From</label>
+          <input id="fromDate" type="date" formControlName="fromDate" [min]="minDate" [max]="today"
+                 class="field-input" />
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label for="toDate" class="text-sm text-slate-600 dark:text-slate-400">To</label>
+          <input id="toDate" type="date" formControlName="toDate" [min]="minDate" [max]="today"
+                 class="field-input" />
+        </div>
       </div>
+      @if (form.touched && dateError) {
+        <p role="alert" class="text-sm font-medium text-orange-700 dark:text-orange-300">{{ dateError }}</p>
+      }
+    </fieldset>
 
-      <div class="field">
-        <label for="country">Country</label>
-        <select id="country">
-          @for (country of countries; track country) {
-            <option>{{ country }}</option>
-          }
-        </select>
-      </div>
-    </div>
-
-    <div class="row">
-      <div class="field">
-        <label for="fromDate">From date</label>
-        <input id="fromDate" type="date" />
-      </div>
-
-      <div class="field">
-        <label for="toDate">To date</label>
-        <input id="toDate" type="date" />
-      </div>
-    </div>
-
-    <div class="buttons">
-      <a routerLink="/search" class="button primary">Search</a>
-      <button type="reset" class="button">Clear all</button>
+    <!-- Buttons -->
+    <div class="flex flex-col-reverse gap-3 border-t border-slate-200 pt-5 sm:flex-row sm:justify-end dark:border-slate-800">
+      <button type="button" (click)="clear()"
+              class="h-11 rounded-xl border border-slate-300 px-5 font-semibold hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800">
+        Clear all
+      </button>
+      <button type="submit"
+              class="h-11 rounded-xl bg-indigo-600 px-6 font-semibold text-white hover:bg-indigo-700 dark:bg-indigo-400 dark:text-slate-950 dark:hover:bg-indigo-300">
+        Search archive
+      </button>
     </div>
   </form>
 </main>

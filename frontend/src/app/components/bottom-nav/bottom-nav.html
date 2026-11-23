@@ -1,0 +1,18 @@
+<nav aria-label="Main"
+     class="fixed inset-x-0 bottom-0 z-50 grid grid-cols-5 border-t border-slate-200 bg-white px-2 pt-1.5 pb-[max(10px,env(safe-area-inset-bottom))] lg:hidden dark:border-slate-800 dark:bg-slate-900">
+  @for (tab of tabs; track tab.link) {
+    <a [routerLink]="tab.link"
+       routerLinkActive #rla="routerLinkActive"
+       [routerLinkActiveOptions]="{ exact: tab.link === '/' }"
+       class="flex flex-col items-center justify-center gap-1 text-[11px] font-semibold"
+       [class]="rla.isActive ? 'text-indigo-800 dark:text-indigo-200' : 'text-slate-500 dark:text-slate-400'">
+      <span class="flex h-[30px] w-[52px] items-center justify-center rounded-full"
+            [class]="rla.isActive ? 'bg-indigo-50 dark:bg-indigo-950' : ''">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path [attr.d]="tab.icon" />
+        </svg>
+      </span>
+      {{ tab.label }}
+    </a>
+  }
+</nav>

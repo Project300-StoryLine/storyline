@@ -1,16 +1,37 @@
-import { Component } from '@angular/core';
-import { ArticleCard } from '../../components/article-card/article-card';
+import { Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { ArticleCard } from '../../components/article-card/article-card';
+import { ArticleService } from '../../services/article';
+import { TOPICS } from '../../constants/topics';
 
 @Component({
   selector: 'app-home',
-  imports: [ArticleCard, RouterLink],
+  imports: [ArticleCard, RouterLink, DatePipe],
   templateUrl: './home.html',
-  styleUrl: './home.css',
 })
 export class Home {
-  topics = ['All', 'Politics', 'Economy', 'Health', 'Housing', 'World', 'Climate'];
-  articles = [1,2,3,4,5];
-  people = [1,2,3,4,5];
-  organisations = [1,2,3,4];
+  private articleService = inject(ArticleService);
+  articles = toSignal(this.articleService.getLatest(), { initialValue: [] });
+
+  today = new Date();
+  topics = TOPICS;
+  selectedTopic = signal('All');
+
+  // First article is the top story, the rest go in the grid
+  topStory = computed(() => this.articles()[0]);
+  latest = computed(() => {
+    const rest = this.articles().slice(1);
+    const topic = this.selectedTopic();
+    return topic === 'All' ? rest : rest.filter(a => a.category === topic);
+  });
+
+  // Placeholder until the entities API exists
+  mostMentioned = [
+    { name: 'Aoife Brennan', kind: 'Person', initials: 'AB' },
+    { name: 'Ciarán Doyle', kind: 'Person', initials: 'CD' },
+    { name: 'HSE', kind: 'Organisation', initials: 'HSE' },
+    { name: 'Dáil Éireann', kind: 'Organisation', initials: 'DÉ' },
+  ];
 }

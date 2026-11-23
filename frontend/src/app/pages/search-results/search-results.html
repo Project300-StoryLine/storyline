@@ -1,80 +1,69 @@
-<main class="page">
-  <aside class="filters">
-    <h2>Filters</h2>
+<main class="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
 
-    <form class="filter-form">
-      <div class="row">
-        <div class="field">
-          <label for="fromDate">From</label>
-          <input id="fromDate" type="date" />
-        </div>
-        <div class="field">
-          <label for="toDate">To</label>
-          <input id="toDate" type="date" />
-        </div>
-      </div>
+  <!-- Search box (the header search is hidden on phones, so this is the main one there) -->
+  <form role="search" (submit)="$event.preventDefault(); search(searchBox.value)" class="flex flex-col gap-3 sm:flex-row">
+    <label class="flex h-12 flex-1 items-center gap-2.5 rounded-full bg-white px-5 text-slate-500 ring-1 ring-slate-200 focus-within:ring-4 focus-within:ring-indigo-100 dark:bg-slate-900 dark:text-slate-400 dark:ring-slate-800 dark:focus-within:ring-indigo-950">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>
+      </svg>
+      <input #searchBox type="search" [value]="query()" aria-label="Search StoryLine"
+             placeholder="Search stories"
+             class="min-w-0 flex-1 bg-transparent text-base text-slate-900 outline-none placeholder:text-slate-500 dark:text-slate-50" />
+    </label>
+    <button type="submit"
+            class="h-12 rounded-full bg-indigo-600 px-6 font-semibold text-white hover:bg-indigo-700 dark:bg-indigo-400 dark:text-slate-950 dark:hover:bg-indigo-300">
+      Search
+    </button>
+  </form>
 
-      <fieldset class="field">
-        <legend>Source</legend>
-        @for (source of sources; track source) {
-          <label class="checkbox">
-            <input type="checkbox" />
-            {{ source }}
-          </label>
-        }
-      </fieldset>
-
-      <div class="field">
-        <label for="topic">Topic</label>
-        <select id="topic">
-          @for (topic of topics; track topic) {
-            <option>{{ topic }}</option>
-          }
-        </select>
-      </div>
-
-      <div class="field">
-        <label for="country">Country</label>
-        <select id="country">
-          @for (country of countries; track country) {
-            <option>{{ country }}</option>
-          }
-        </select>
-      </div>
-
-      <div class="buttons">
-        <button type="button" class="button primary">Apply</button>
-        <button type="reset" class="button">Clear all</button>
-      </div>
-    </form>
-  </aside>
-
-  <section class="results">
-    <div class="results-header">
-      <h1>Results for "[search term]"</h1>
-      <span class="count">x results found</span>
+  @if (query()) {
+    <!-- Heading and count -->
+    <div class="flex flex-wrap items-baseline justify-between gap-2">
+      <h1 class="font-display text-2xl font-extrabold tracking-tight lg:text-3xl">Results for "{{ query() }}"</h1>
+      <span class="text-sm text-slate-500 dark:text-slate-400">{{ shown().length }} articles</span>
     </div>
 
-    <div class="matches">
-      <span class="matches-label">People and organisations:</span>
-      <a routerLink="/person/1" class="tag">[Person]</a>
-      <a routerLink="/person/1" class="tag">[Organisation]</a>
-      <a routerLink="/person/1" class="tag">[Person]</a>
-    </div>
-
-    @for (result of results; track result) {
-      <article class="result">
-        <a routerLink="/article/1" class="headline">[Article headline]</a>
-        <p class="meta">[Source] (Date)  [Topic]</p>
-      </article>
-    }
-
-    <nav class="pagination" aria-label="Pages">
-      <button class="button">Previous</button>
-      @for (page of pages; track page) {
-        <button class="button">{{ page }}</button>
+    <!-- Topic chips, same as Home -->
+    <nav aria-label="Topics" class="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+      @for (topic of topics; track topic) {
+        <button type="button" (click)="selectedTopic.set(topic)"
+                class="h-9 shrink-0 rounded-full border px-3.5 text-sm font-semibold"
+                [class]="topic === selectedTopic()
+                  ? 'border-slate-900 bg-slate-900 text-white dark:border-white dark:bg-white dark:text-slate-950'
+                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'">
+          {{ topic }}
+        </button>
       }
-      <button class="button">Next</button>
     </nav>
-  </section>
+
+    <!-- Results -->
+    <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      @for (article of shown(); track article.id) {
+        <app-article-card [article]="article" />
+      }
+    </div>
+
+    @if (shown().length === 0) {
+      <div class="rounded-2xl border border-dashed border-slate-300 p-8 text-center dark:border-slate-700">
+        <p class="font-semibold">No StoryLine articles match "{{ query() }}".</p>
+        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Try other words, or search the wider news archive.</p>
+        <a routerLink="/advanced-search" [queryParams]="{ keywords: query() }"
+           class="mt-4 inline-flex h-10 items-center rounded-xl bg-indigo-600 px-4 text-sm font-semibold text-white hover:bg-indigo-700 dark:bg-indigo-400 dark:text-slate-950">
+          Try advanced search
+        </a>
+      </div>
+    } @else {
+      <p class="text-center text-sm text-slate-500 dark:text-slate-400">
+        Looking for something older?
+        <a routerLink="/advanced-search" [queryParams]="{ keywords: query() }" class="font-semibold text-indigo-600 hover:underline dark:text-indigo-400">Search the news archive</a>
+      </p>
+    }
+  } @else {
+    <!-- Nothing searched yet (e.g. tapped Search in the bottom bar) -->
+    <div class="flex flex-col items-center gap-2 py-12 text-center">
+      <h1 class="font-display text-2xl font-extrabold tracking-tight">Search StoryLine</h1>
+      <p class="text-slate-500 dark:text-slate-400">Find articles by topic, place or the words in the headline.</p>
+      <a routerLink="/advanced-search" class="mt-2 text-sm font-semibold text-indigo-600 hover:underline dark:text-indigo-400">Advanced search</a>
+    </div>
+  }
 </main>
