@@ -17,9 +17,9 @@ namespace DataCollection.Services
         // Process records in batches to limit EF Core change-tracking overhead.
         private const int BatchSize = 500;
 
-        private readonly Project300DbContext _db;
+        private readonly StoryLineDbContext _db;
 
-        public MentionIngestionService(Project300DbContext db)
+        public MentionIngestionService(StoryLineDbContext db)
         {
             _db = db;
         }

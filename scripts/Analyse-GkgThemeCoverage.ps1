@@ -41,10 +41,7 @@ $dictionary = [System.Collections.Generic.Dictionary[string, object]]::new(
     [System.StringComparer]::OrdinalIgnoreCase
 )
 
-$dictionaryEntries = Get-Content `
-    -LiteralPath $dictionaryPath `
-    -Raw |
-    ConvertFrom-Json
+$dictionaryEntries = Get-Content -LiteralPath $dictionaryPath -Raw | ConvertFrom-Json
 
 foreach ($entry in $dictionaryEntries) {
     if (-not [string]::IsNullOrWhiteSpace($entry.code)) {
@@ -60,10 +57,7 @@ Write-Host "Dictionary entries: $($dictionary.Count)"
 
 # Find the extracted GKG files.
 $files = @(
-    Get-ChildItem `
-        -LiteralPath $gkgDirectory `
-        -Filter "*.gkg.csv" `
-        -File |
+    Get-ChildItem -LiteralPath $gkgDirectory -Filter "*.gkg.csv" -File |
         Sort-Object Name
 )
 
@@ -120,7 +114,7 @@ foreach ($file in $files) {
             continue
         }
 
-        $themesField = $fields[8]
+        $themesField = $fields[7]
 
         if ([string]::IsNullOrWhiteSpace($themesField)) {
             $recordsWithoutThemes++
@@ -177,9 +171,7 @@ $report = foreach ($item in $themeCounts.GetEnumerator()) {
             code                 = $code
             localOccurrences     = $localOccurrences
             referenceOccurrences = $entry.occurrenceCount
-            label                = $entry.label
-            labelSource          = $entry.labelSource
-            verificationStatus   = $entry.verificationStatus
+            label               = $entry.label
             dictionaryStatus     = "matched"
         }
     }
@@ -188,9 +180,7 @@ $report = foreach ($item in $themeCounts.GetEnumerator()) {
             code                 = $code
             localOccurrences     = $localOccurrences
             referenceOccurrences = $null
-            label                = $null
-            labelSource          = $null
-            verificationStatus   = $null
+            label               = $null
             dictionaryStatus     = "missing"
         }
     }
@@ -259,17 +249,17 @@ $summary = [PSCustomObject]@{
     generatedAt               = (Get-Date).ToString("o")
     filesScanned              = $files.Count
     recordsScanned            = $totalRecords
-    recordsWithoutThemes      = $recordsWithoutThemes
-    malformedRecords          = $malformedRecords
-    dictionaryEntries         = $dictionary.Count
-    distinctLocalThemes       = $themeCounts.Count
+    recordsWithoutThemes       = $recordsWithoutThemes
+    malformedRecords           = $malformedRecords
+    dictionaryEntries          = $dictionary.Count
+    distinctLocalThemes        = $themeCounts.Count
     matchedThemes             = $matchedThemes.Count
     missingThemes             = $missingThemes.Count
-    matchedThemeOccurrences   = $matchedOccurrences
-    missingThemeOccurrences  = $missingOccurrences
+    matchedThemeOccurrences    = $matchedOccurrences
+    missingThemeOccurrences    = $missingOccurrences
     totalThemeOccurrences     = $totalThemeOccurrences
-    occurrenceCoveragePercent = $coveragePercent
-    csvReport                 = $outputCsvPath
+    occurrenceCoveragePercent  = $coveragePercent
+    csvReport                = $outputCsvPath
 }
 
 $summary |
@@ -282,20 +272,20 @@ $summary |
 
 Write-Host ""
 Write-Host "========== GKG Theme Coverage =========="
-Write-Host "Files scanned:                 $($files.Count)"
-Write-Host "Records scanned:               $totalRecords"
-Write-Host "Records without themes:        $recordsWithoutThemes"
-Write-Host "Malformed records:             $malformedRecords"
-Write-Host "Distinct local themes:         $($themeCounts.Count)"
-Write-Host "Dictionary entries:            $($dictionary.Count)"
-Write-Host "Matched themes:                $($matchedThemes.Count)"
-Write-Host "Missing themes:                $($missingThemes.Count)"
-Write-Host "Matched occurrences:           $matchedOccurrences"
-Write-Host "Missing occurrences:           $missingOccurrences"
+Write-Host "Files scanned:                $($files.Count)"
+Write-Host "Records scanned:              $totalRecords"
+Write-Host "Records without themes:       $recordsWithoutThemes"
+Write-Host "Malformed records:            $malformedRecords"
+Write-Host "Distinct local themes:        $($themeCounts.Count)"
+Write-Host "Dictionary entries:           $($dictionary.Count)"
+Write-Host "Matched themes:               $($matchedThemes.Count)"
+Write-Host "Missing themes:               $($missingThemes.Count)"
+Write-Host "Matched occurrences:          $matchedOccurrences"
+Write-Host "Missing occurrences:          $missingOccurrences"
 Write-Host "Occurrence coverage:          $coveragePercent%"
 Write-Host ""
-Write-Host "CSV report:  $outputCsvPath"
-Write-Host "JSON summary: $outputJsonPath"
+Write-Host "CSV report:                   $outputCsvPath"
+Write-Host "JSON summary:                 $outputJsonPath"
 
 # ---------------------------------------------------------------------------
 # DISPLAY MOST FREQUENT MISSING THEMES
@@ -310,14 +300,13 @@ $missingThemes |
     Format-Table -AutoSize
 
 # ---------------------------------------------------------------------------
-# DISPLAY RULE-GENERATED LABELS
+# DISPLAY MOST FREQUENT MATCHED THEMES
 # ---------------------------------------------------------------------------
 
-# Show the most frequent matched themes whose labels are rule-generated.
+# Show the most frequently occurring dictionary-covered themes.
 Write-Host ""
-Write-Host "--- Most Frequent Rule-Generated Labels ---"
+Write-Host "--- Most Frequent Matched Themes ---"
 
 $matchedThemes |
-    Where-Object { $_.labelSource -eq "rule-generated" } |
     Select-Object -First 30 code, localOccurrences, label |
     Format-Table -AutoSize

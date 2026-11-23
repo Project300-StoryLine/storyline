@@ -1,47 +1,34 @@
-﻿using Data;
-using Data.Models;
-using Microsoft.EntityFrameworkCore;
+﻿using DataCollection.Services.Matching.Models;
 using System.ServiceModel.Syndication;
 using System.Xml;
 
 namespace DataCollection.Services
 {
     /// <summary>
-    /// Downloads RSS feeds, extracts individual articles and stores
-    /// them in the MatchingTestDb database.
+    /// Downloads RSS feeds, extracts individual articles and
+    /// returns them as processing DTOs for the matching pipeline.
     /// </summary>
     public class RssIngestionService
     {
         private static readonly HttpClient HttpClient = new();
 
-        private readonly MatchingTestDbContext _dbContext;
-
-        public RssIngestionService(MatchingTestDbContext dbContext)
-        {
-            _dbContext = dbContext;
-        }
-
         /// <summary>
-        /// Processes all configured RSS feeds and stores new articles.
+        /// Processes all configured RSS feeds and returns new articles.
         /// </summary>
-        public async Task ImportFeedsAsync()
+        public async Task<List<RssArticleData>> ImportFeedsAsync()
         {
             var feeds = RssFeedConfiguration.GetFeeds();
 
             Console.WriteLine($"RSS feeds configured: {feeds.Count}");
             Console.WriteLine();
 
-            // Load existing article URLs to prevent duplicate imports.
-            var existingUrls = await _dbContext.RssArticles
-                .Where(article => article.ArticleUrl != null)
-                .Select(article => article.ArticleUrl!)
-                .ToListAsync();
-
+            // Track URLs to prevent duplicate articles across feeds.
             var importedUrls = new HashSet<string>(
-                existingUrls,
                 StringComparer.OrdinalIgnoreCase);
 
-            int totalImported = 0;
+            var collectedArticles = new List<RssArticleData>();
+
+            int totalCollected = 0;
             int totalSkipped = 0;
             int failedFeeds = 0;
 
@@ -57,43 +44,23 @@ namespace DataCollection.Services
                     var newArticles = articles
                         .Where(article =>
                             !string.IsNullOrWhiteSpace(article.ArticleUrl) &&
-                            !importedUrls.Contains(article.ArticleUrl))
+                            importedUrls.Add(article.ArticleUrl))
                         .ToList();
 
                     int skipped = articles.Count - newArticles.Count;
 
-                    if (newArticles.Count > 0)
-                    {
-                        _dbContext.RssArticles.AddRange(newArticles);
+                    collectedArticles.AddRange(newArticles);
 
-                        await _dbContext.SaveChangesAsync();
-
-                        // Only mark URLs as imported after a successful save.
-                        foreach (var article in newArticles)
-                        {
-                            importedUrls.Add(article.ArticleUrl!);
-                        }
-                    }
-
-                    totalImported += newArticles.Count;
+                    totalCollected += newArticles.Count;
                     totalSkipped += skipped;
 
                     Console.WriteLine($"Articles found: {articles.Count}");
-                    Console.WriteLine($"New articles imported: {newArticles.Count}");
+                    Console.WriteLine($"New articles collected: {newArticles.Count}");
                     Console.WriteLine($"Duplicates skipped: {skipped}");
                 }
                 catch (Exception ex)
                 {
                     failedFeeds++;
-
-                    // Detach unsaved articles if the database operation failed.
-                    foreach (var entry in _dbContext.ChangeTracker
-                        .Entries<RssArticle>()
-                        .Where(entry => entry.State == EntityState.Added)
-                        .ToList())
-                    {
-                        entry.State = EntityState.Detached;
-                    }
 
                     Console.WriteLine($"Error processing feed: {ex.Message}");
                 }
@@ -105,17 +72,19 @@ namespace DataCollection.Services
             Console.WriteLine("RSS ingestion completed.");
             Console.WriteLine($"Feeds processed: {feeds.Count}");
             Console.WriteLine($"Feeds failed: {failedFeeds}");
-            Console.WriteLine($"Articles imported: {totalImported}");
+            Console.WriteLine($"Articles collected: {totalCollected}");
             Console.WriteLine($"Duplicates skipped: {totalSkipped}");
+
+            return collectedArticles;
         }
 
         /// <summary>
         /// Downloads and parses an individual RSS feed.
         /// </summary>
-        private static async Task<List<RssArticle>> ReadFeedAsync(
+        private static async Task<List<RssArticleData>> ReadFeedAsync(
             RssFeedConfiguration feed)
         {
-            var articles = new List<RssArticle>();
+            var articles = new List<RssArticleData>();
 
             using var request = new HttpRequestMessage(
                 HttpMethod.Get,
@@ -175,10 +144,11 @@ namespace DataCollection.Services
                         ? null
                         : item.PublishDate.UtcDateTime;
 
-                var article = new RssArticle
+                var article = new RssArticleData
                 {
                     SourceName = feed.SourceName,
                     FeedUrl = feed.FeedUrl,
+                    Category = feed.Category,
                     Title = item.Title?.Text,
                     Description = description,
                     Content = content,
