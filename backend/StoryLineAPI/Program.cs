@@ -39,7 +39,7 @@ namespace StoryLineAPI
             app.UseCors(MyAllowSpecificOrigins);
             app.MapGet("/articles", async (Project300DbContext db) =>
             {
-                return db.Articles.ToList();
+                return db.Articles.Take(100).ToList();
 
             })
             .WithName("GetArticles");
