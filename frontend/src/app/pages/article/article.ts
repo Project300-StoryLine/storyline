@@ -22,6 +22,14 @@ export class ArticlePage {
     )
   );
 
+  // Retrieve human-readable GKG themes for the current article
+  themes = toSignal(
+    this.route.paramMap.pipe(
+      switchMap(params => this.articleService.getThemes(params.get('id')!))
+    ),
+    { initialValue: [] }
+  );
+
   sameStory = toSignal(
     this.route.paramMap.pipe(
       switchMap(params => this.articleService.getSameStory(params.get('id')!))

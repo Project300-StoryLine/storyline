@@ -66,6 +66,7 @@ public class StoryLineDbContext : DbContext, IIngestionDbContext
             // Support filtering articles by GDELT record timestamp and source.
             entity.HasIndex(article => article.RecordTimestampUtc);
             entity.HasIndex(article => article.SourceCommonName);
+            entity.HasIndex(article => article.PubDate);
 
             // Configure the optional relationship between Article and Story.
             entity.HasOne(article => article.Story)

@@ -129,6 +129,8 @@ namespace Data.Migrations.StoryLine
 
                     b.HasKey("Id");
 
+                    b.HasIndex("PubDate");
+
                     b.HasIndex("RecordTimestampUtc");
 
                     b.HasIndex("SourceCommonName");
