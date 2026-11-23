@@ -1,6 +1,11 @@
-
+using Google.Apis.Auth.OAuth2;
+using Google.Cloud.BigQuery.V2;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Data;
+using StoryLineAPI.Models;
+using StoryLineAPI.Services;
+
 namespace StoryLineAPI
 {
     public class Program
@@ -17,6 +22,18 @@ namespace StoryLineAPI
                 options.UseSqlServer(
                     builder.Configuration.GetConnectionString("StoryLine")));
 
+            // BigQuery (advanced search)
+            // Only set up if this machine has a key path in User Secrets,
+            // so the API still runs for anyone who hasn't set BigQuery up
+            var bqSettings = builder.Configuration.GetSection("BigQuery");
+            var credentialsPath = bqSettings["CredentialsPath"];
+            if (!string.IsNullOrWhiteSpace(credentialsPath))
+            {
+                var credential = GoogleCredential.FromFile(credentialsPath);
+                var bqClient = BigQueryClient.Create(bqSettings["ProjectId"] ?? "p300-gdelt", credential);
+                builder.Services.AddSingleton(bqClient);
+                builder.Services.AddScoped<BigQuerySearchService>();
+            }
 
             builder.Services.AddCors(options =>
             {
@@ -37,6 +54,7 @@ namespace StoryLineAPI
 
             app.UseHttpsRedirection();
             app.UseCors(MyAllowSpecificOrigins);
+
             app.MapGet("/articles", async (int? limit, StoryLineDbContext db) =>
             {
                 int batchLimit = limit ?? 100;
@@ -51,6 +69,27 @@ namespace StoryLineAPI
                 return await db.Articles.FindAsync(id);
             })
             .WithName("GetArticleByID");
+
+            // Advanced search: runs a GDELT search on BigQuery
+            app.MapPost("/api/gdelt-search", async (GdeltSearchRequest request,
+                [FromServices] BigQuerySearchService? search) =>
+            {
+                // No key set up on this machine, so the service was never registered
+                if (search == null)
+                    return Results.Json(new { error = "BigQuery search isn't set up on this machine." },
+                        statusCode: 503);
+
+                try
+                {
+                    var result = await search.SearchAsync(request);
+                    return Results.Ok(result);
+                }
+                catch (GdeltSearchException ex)
+                {
+                    // A problem the user can fix: bad dates, too big, etc.
+                    return Results.BadRequest(new { error = ex.Message });
+                }
+            });
 
             app.Run();
 
