@@ -5,6 +5,8 @@
 
 # Local application configuration containing credentials
 **/appsettings.json
+**/appsettings.Development.json
+**/appsettings.Production.json
 
 # GDELT datasets and downloaded archives
 /data/
