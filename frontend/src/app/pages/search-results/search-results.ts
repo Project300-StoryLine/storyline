@@ -1,16 +1,40 @@
-import { Component } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { map, switchMap } from 'rxjs';
+import { ArticleCard } from '../../components/article-card/article-card';
+import { ArticleService } from '../../services/article';
+import { TOPICS } from '../../constants/topics';
 
 @Component({
   selector: 'app-search-results',
-  imports: [RouterLink],
+  imports: [ArticleCard, RouterLink],
   templateUrl: './search-results.html',
-  styleUrl: './search-results.css',
 })
 export class SearchResults {
-  sources = ['RTÉ', 'The Irish Times', 'TheJournal.ie', 'BBC News'];
-  topics = ['All topics', 'Politics', 'Economy', 'Health', 'Housing', 'World', 'Climate'];
-  countries = ['All countries', 'Ireland', 'United Kingdom', 'United States'];
-  results = [1, 2, 3, 4, 5, 6, 7];
-  pages = [1, 2, 3];
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
+  private articleService = inject(ArticleService);
+
+  // The search term from the URL, e.g. /search?q=housing gives "housing"
+  query = toSignal(this.route.queryParamMap.pipe(map(params => params.get('q') ?? '')), { initialValue: '' });
+
+  // Re-run the search whenever the term in the URL changes
+  results = toSignal(
+    this.route.queryParamMap.pipe(switchMap(params => this.articleService.search(params.get('q') ?? ''))),
+    { initialValue: [] }
+  );
+
+  topics = TOPICS;
+  selectedTopic = signal('All');
+
+  shown = computed(() => {
+    const topic = this.selectedTopic();
+    return topic === 'All' ? this.results() : this.results().filter(a => a.category === topic);
+  });
+
+  search(term: string) {
+    this.selectedTopic.set('All');
+    this.router.navigate(['/search'], { queryParams: { q: term.trim() } });
+  }
 }

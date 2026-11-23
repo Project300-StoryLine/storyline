@@ -17,9 +17,9 @@ namespace DataCollection.Services
         // Save records in batches to limit the amount of tracked data in memory.
         private const int BatchSize = 500;
 
-        private readonly Project300DbContext _db;
+        private readonly StoryLineDbContext _db;
 
-        public EventIngestionService(Project300DbContext db)
+        public EventIngestionService(StoryLineDbContext db)
         {
             _db = db;
         }

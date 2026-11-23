@@ -1,0 +1,30 @@
+<article class="flex gap-4 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+  @if (article().imageUrl) {
+    <img [src]="article().imageUrl" alt="" loading="lazy" class="hidden h-24 w-40 shrink-0 rounded-xl object-cover sm:block" />
+  }
+
+  <div class="flex min-w-0 flex-1 flex-col gap-2">
+    <div class="flex flex-wrap items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
+      <span class="font-semibold text-slate-700 dark:text-slate-300">{{ article().sourceName }}</span>
+      <span aria-hidden="true">·</span>
+      <span>{{ article().publishedAt | date: 'd MMM y, HH:mm' }}</span>
+      <app-tone-badge class="ml-auto" [tone]="article().tone" />
+    </div>
+
+    <a [href]="article().url" target="_blank" rel="noopener"
+       class="break-words font-display text-lg font-bold leading-snug hover:text-indigo-600 dark:hover:text-indigo-400">
+      {{ article().title }} ↗
+    </a>
+
+    @if (article().people.length || article().organisations.length) {
+      <div class="flex flex-wrap gap-1.5">
+        @for (name of article().people.slice(0, 4); track name) {
+          <span class="rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200">{{ name }}</span>
+        }
+        @for (org of article().organisations.slice(0, 3); track org) {
+          <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-300">{{ org }}</span>
+        }
+      </div>
+    }
+  </div>
+</article>

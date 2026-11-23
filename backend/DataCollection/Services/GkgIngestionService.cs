@@ -2,34 +2,32 @@
 using System.Globalization;
 using Data;
 using Data.Models;
+using DataCollection.Services.Matching.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace DataCollection.Services
 {
     /// <summary>
-    /// Imports GDELT Global Knowledge Graph (GKG) dataset files
-    /// into the temporary MatchingTestDb database for matching investigations.
+    /// Reads GDELT GKG dataset files, converts accepted records into
+    /// processing DTOs and tracks file ingestion through the manifest.
     /// </summary>
     public class GkgIngestionService
     {
         // GKG source records contain 27 tab-separated fields.
         private const int ExpectedFieldCount = 27;
 
-        // Process records in batches to limit EF Core change-tracking overhead.
-        private const int BatchSize = 100;
+        private readonly IIngestionDbContext _db;
 
-        private readonly MatchingTestDbContext _db;
-
-        public GkgIngestionService(MatchingTestDbContext db)
+        public GkgIngestionService(IIngestionDbContext db)
         {
             _db = db;
         }
 
         /// <summary>
-        /// Imports a single GKG file into the GkgRecords table.
-        /// Records belonging to publishers outside the selected source list are skipped.
+        /// Processes a GKG file and returns its accepted records as DTOs.
+        /// Completed files are skipped entirely.
         /// </summary>
-        public async Task<IngestionFile> ImportFileAsync(
+        public async Task<GkgIngestionResult> ImportFileAsync(
             string filePath,
             CancellationToken cancellationToken = default)
         {
@@ -51,7 +49,13 @@ namespace DataCollection.Services
 
             // Skip files that have already completed successfully.
             if (manifest?.Status == "Completed")
-                return manifest;
+            {
+                return new GkgIngestionResult
+                {
+                    Manifest = manifest,
+                    WasSkipped = true
+                };
+            }
 
             // Create a manifest entry for a file being processed for the first time.
             if (manifest == null)
@@ -77,17 +81,12 @@ namespace DataCollection.Services
             manifest.RecordsImported = 0;
             manifest.RecordsSkipped = 0;
 
-            // Persist the initial processing state.
-            await _db.SaveChangesAsync(cancellationToken);
-
-            var pendingRecords = new List<GkgRecord>();
-            var pendingRecordCount = 0;
+            var articles = new List<GkgArticleData>();
 
             try
             {
-                // Keep database changes for this file within one transaction.
-                await using var transaction =
-                    await _db.Database.BeginTransactionAsync(cancellationToken);
+                // Persist the Processing status before reading the file.
+                await _db.SaveChangesAsync(cancellationToken);
 
                 // Stream the source file instead of loading it entirely into memory.
                 using var reader = new StreamReader(filePath);
@@ -123,7 +122,7 @@ namespace DataCollection.Services
                         continue;
                     }
 
-                    // Only import records belonging to our selected news publishers.
+                    // Only process records belonging to selected news publishers.
                     // GDELT stores the publisher identifier in field 3.
                     if (!NewsSourceFilter.IsAllowedSource(fields[3]))
                     {
@@ -131,46 +130,26 @@ namespace DataCollection.Services
                         continue;
                     }
 
-                    // Create a GKG record containing the selected source fields.
-                    var record = MapRecord(fields, timestamp);
+                    // Convert the accepted GKG record into a processing DTO.
+                    var article = MapRecord(fields, timestamp);
 
-                    pendingRecords.Add(record);
-                    pendingRecordCount++;
-
-                    // Persist a batch whenever it reaches the configured size.
-                    if (pendingRecordCount >= BatchSize)
-                    {
-                        await SaveBatchAsync(
-                            pendingRecords,
-                            pendingRecordCount,
-                            manifest,
-                            cancellationToken);
-
-                        pendingRecordCount = 0;
-                    }
+                    articles.Add(article);
+                    manifest.RecordsImported++;
                 }
 
-                // Persist any remaining records.
-                if (pendingRecordCount > 0)
-                {
-                    await SaveBatchAsync(
-                        pendingRecords,
-                        pendingRecordCount,
-                        manifest,
-                        cancellationToken);
-                }
-
-                // Record successful completion and the elapsed processing time.
-                manifest.Status = "Completed";
-                manifest.CompletedAtUtc = DateTime.UtcNow;
-
+                // Record successful parsing, but do not mark the file Completed.
+                // The matching pipeline owns final completion after Article persistence.
                 stopwatch.Stop();
                 manifest.ProcessingDurationSeconds = stopwatch.Elapsed.TotalSeconds;
 
                 await _db.SaveChangesAsync(cancellationToken);
-                await transaction.CommitAsync(cancellationToken);
 
-                return manifest;
+                return new GkgIngestionResult
+                {
+                    Manifest = manifest,
+                    Articles = articles,
+                    WasSkipped = false
+                };
             }
             catch (Exception ex)
             {
@@ -184,53 +163,26 @@ namespace DataCollection.Services
                 stopwatch.Stop();
                 manifest.ProcessingDurationSeconds = stopwatch.Elapsed.TotalSeconds;
 
-                // The transaction rolls back all GKG inserts when an import fails.
+                // No final Articles have been persisted by this ingestion stage.
                 manifest.RecordsImported = 0;
-
-                // Detach GKG entities before saving the manifest failure information.
-                foreach (var entry in _db.ChangeTracker.Entries<GkgRecord>().ToList())
-                    entry.State = EntityState.Detached;
 
                 // Attempt to save failure information even if cancellation occurred.
                 await _db.SaveChangesAsync(CancellationToken.None);
+
                 throw;
             }
         }
 
         /// <summary>
-        /// Saves a batch of GKG records and updates the manifest's import count.
+        /// Maps the selected GKG source fields onto a processing DTO.
         /// </summary>
-        private async Task SaveBatchAsync(
-            List<GkgRecord> batch,
-            int importedRecordCount,
-            IngestionFile manifest,
-            CancellationToken cancellationToken)
-        {
-            // Add the GKG records to the database.
-            _db.GkgRecords.AddRange(batch);
-            await _db.SaveChangesAsync(cancellationToken);
-
-            // Update the manifest after the batch save succeeds.
-            manifest.RecordsImported += importedRecordCount;
-
-            // Detach saved records to keep EF Core change tracking manageable.
-            foreach (var record in batch)
-                _db.Entry(record).State = EntityState.Detached;
-
-            batch.Clear();
-        }
-
-        /// <summary>
-        /// Maps the selected GKG source fields onto a new GkgRecord entity.
-        /// </summary>
-        private static GkgRecord MapRecord(
+        private static GkgArticleData MapRecord(
             string[] fields,
             DateTime timestamp)
         {
-            return new GkgRecord
+            return new GkgArticleData
             {
-                // GKG record identifier and timestamp.
-                GkgRecordId = fields[0].Trim(),
+                // GKG record timestamp.
                 RecordTimestampUtc = timestamp,
 
                 // Source and article identification.
@@ -240,7 +192,7 @@ namespace DataCollection.Services
 
                 // Counts and extracted themes.
                 Counts = EmptyToNull(fields[5]),
-                V2Themes = EmptyToNull(fields[8]),
+                V2Themes = EmptyToNull(fields[7]),
 
                 // Geographic references.
                 Locations = EmptyToNull(fields[9]),

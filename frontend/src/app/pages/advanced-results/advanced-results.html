@@ -1,0 +1,84 @@
+<main class="mx-auto flex max-w-4xl flex-col gap-6 px-4 py-6 sm:px-6 lg:py-10">
+
+  <!-- What was searched -->
+  <div class="flex flex-col gap-3">
+    <div class="flex flex-wrap items-end justify-between gap-3">
+      <div class="flex flex-col gap-1">
+        <span class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-300">GDELT archive search</span>
+        <h1 class="font-display text-3xl font-extrabold tracking-tight">Results</h1>
+      </div>
+      <a routerLink="/advanced-search" [queryParams]="params()"
+         class="inline-flex h-10 items-center rounded-xl border border-slate-300 px-4 text-sm font-semibold hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800">
+        Edit search
+      </a>
+    </div>
+    <div class="flex flex-wrap gap-2 text-sm">
+      <span class="rounded-full bg-slate-100 px-3 py-1 font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+        {{ params()['fromDate'] | date: 'd MMM y' }} - {{ params()['toDate'] | date: 'd MMM y' }}
+      </span>
+      @for (chip of filterChips(); track chip) {
+        <span class="rounded-full bg-slate-100 px-3 py-1 font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-300">{{ chip }}</span>
+      }
+    </div>
+  </div>
+
+  <!-- Loading -->
+  @if (loading()) {
+    <div class="flex flex-col gap-3" aria-live="polite">
+      <p class="text-sm text-slate-500 dark:text-slate-400">Searching the GDELT archive. This can take a few seconds…</p>
+      @for (i of [1, 2, 3]; track i) {
+        <div class="flex animate-pulse gap-4 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+          <div class="hidden h-24 w-40 shrink-0 rounded-xl bg-slate-200 sm:block dark:bg-slate-800"></div>
+          <div class="flex flex-1 flex-col gap-3 py-1">
+            <div class="h-4 w-32 rounded bg-slate-200 dark:bg-slate-800"></div>
+            <div class="h-5 w-3/4 rounded bg-slate-200 dark:bg-slate-800"></div>
+            <div class="h-4 w-1/2 rounded bg-slate-200 dark:bg-slate-800"></div>
+          </div>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Error (message comes from the backend, e.g. "Searches can cover at most 7 days.") -->
+  @else if (errorMessage()) {
+    <div role="alert" class="flex flex-col gap-3 rounded-2xl border border-orange-200 bg-orange-50 p-5 text-orange-900 dark:border-orange-900 dark:bg-orange-950 dark:text-orange-200">
+      <p class="font-semibold">{{ errorMessage() }}</p>
+      <a routerLink="/advanced-search" [queryParams]="params()" class="self-start text-sm font-semibold underline">Change the search</a>
+    </div>
+  }
+
+  <!-- Results -->
+  @else if (response(); as res) {
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <p class="text-sm text-slate-500 dark:text-slate-400">
+        {{ res.count }} results - scanned {{ gigabytesScanned() | number: '1.1-1' }} GB
+      </p>
+      <div class="flex flex-wrap gap-1.5" role="group" aria-label="Filter by tone">
+        @for (tone of toneOptions; track tone) {
+          <button type="button" (click)="toneFilter.set(tone)"
+                  class="h-8 rounded-full border px-3 text-sm font-semibold capitalize"
+                  [class]="toneFilter() === tone
+                    ? 'border-slate-900 bg-slate-900 text-white dark:border-white dark:bg-white dark:text-slate-950'
+                    : 'border-slate-200 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800'">
+            {{ tone === 'all' ? 'All tones' : tone }}
+          </button>
+        }
+      </div>
+    </div>
+
+    @if (hitLimit()) {
+      <p class="rounded-xl bg-indigo-50 px-4 py-3 text-sm text-indigo-900 dark:bg-indigo-950 dark:text-indigo-200">
+        Showing the newest 100 results. Narrow the dates or add a filter to see older ones.
+      </p>
+    }
+
+    @for (r of shown(); track r.url) {
+      <app-gdelt-result-card [article]="r" />
+    } @empty {
+      <div class="rounded-2xl border border-dashed border-slate-300 p-8 text-center dark:border-slate-700">
+        <p class="font-semibold">No results.</p>
+        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Try a different tone, fewer filters or other dates.</p>
+      </div>
+    }
+  }
+</main>

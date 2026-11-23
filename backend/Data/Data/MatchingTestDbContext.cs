@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Data;
 
-public class MatchingTestDbContext : DbContext
+public class MatchingTestDbContext : DbContext, IIngestionDbContext
 {
     public MatchingTestDbContext(
         DbContextOptions<MatchingTestDbContext> options)
@@ -11,64 +11,45 @@ public class MatchingTestDbContext : DbContext
     {
     }
 
-    public DbSet<GkgRecord> GkgRecords => Set<GkgRecord>();
-    public DbSet<RssArticle> RssArticles => Set<RssArticle>();
+    public DbSet<Article> Articles => Set<Article>();
     public DbSet<IngestionFile> IngestionFiles => Set<IngestionFile>();
+    public DbSet<GkgTheme> GkgThemes => Set<GkgTheme>();
+    public DbSet<ArticleThemes> ArticleThemes => Set<ArticleThemes>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
 
-        // Configure the GkgRecord entity.
-        modelBuilder.Entity<GkgRecord>(entity =>
+        // Configure the final Article entity.
+        modelBuilder.Entity<Article>(entity =>
         {
-            entity.HasKey(record => record.GkgRecordId);
+            entity.HasKey(article => article.Id);
 
-            entity.Property(record => record.GkgRecordId)
-                .HasMaxLength(100);
+            entity.Property(article => article.Title)
+                .IsRequired();
 
-            entity.Property(record => record.SourceCommonName)
-                .HasMaxLength(500);
+            entity.Property(article => article.Content);
 
-            entity.Property(record => record.DocumentIdentifier)
-                .HasMaxLength(2048);
+            entity.Property(article => article.Link)
+                .IsRequired();
 
-            // Support filtering by record timestamp and publisher.
-            entity.HasIndex(record => record.RecordTimestampUtc);
-            entity.HasIndex(record => record.SourceCommonName);
+            entity.Property(article => article.ImageUrl);
 
-            // DocumentIdentifier is deliberately not indexed directly
-            // because its potential length exceeds SQL Server index limits.
-        });
+            entity.Property(article => article.Source)
+                .IsRequired();
 
-        // Configure the RssArticle entity.
-        modelBuilder.Entity<RssArticle>(entity =>
-        {
-            entity.HasKey(record => record.Id);
+            entity.Property(article => article.Category)
+                .IsRequired();
 
-            entity.Property(record => record.SourceName)
-                .HasMaxLength(500);
+            entity.Property(article => article.Embedding);
 
-            entity.Property(record => record.FeedUrl)
-                .HasMaxLength(2048);
+            // Story relationship is reserved for future implementation.
+            entity.Ignore(article => article.StoryId);
+            entity.Ignore(article => article.Story);
 
-            entity.Property(record => record.Title)
-                .HasMaxLength(1000);
-
-            entity.Property(record => record.ArticleUrl)
-                .HasMaxLength(2048);
-
-            entity.Property(record => record.Author)
-                .HasMaxLength(500);
-
-            entity.Property(record => record.ImageUrl)
-                .HasMaxLength(2048);
-
-            // Support filtering RSS articles by publisher and publication date.
-            entity.HasIndex(record => record.SourceName);
-            entity.HasIndex(record => record.PublishedAtUtc);
-
-            // ArticleUrl is deliberately not indexed directly.
+            // Support filtering and sorting by article timestamps.
+            entity.HasIndex(article => article.PubDate);
+            entity.HasIndex(article => article.RecordTimestampUtc);
         });
 
         // Configure the IngestionFile entity.
@@ -107,6 +88,54 @@ public class MatchingTestDbContext : DbContext
 
             entity.HasIndex(file => file.Status);
             entity.HasIndex(file => file.DatasetType);
+        });
+
+        // Configure the GkgTheme reference entity.
+        modelBuilder.Entity<GkgTheme>(entity =>
+        {
+            entity.ToTable("GkgThemes");
+
+            entity.HasKey(theme => theme.Code);
+
+            entity.Property(theme => theme.Code)
+                .HasMaxLength(256)
+                .IsRequired();
+
+            entity.Property(theme => theme.Label)
+                .HasMaxLength(512)
+                .IsRequired();
+        });
+
+        // Configure the ArticleThemes join entity.
+        modelBuilder.Entity<ArticleThemes>(entity =>
+        {
+            entity.ToTable("ArticleThemes");
+
+            // Composite primary key prevents duplicate theme associations.
+            entity.HasKey(articleTheme => new
+            {
+                articleTheme.ArticleId,
+                articleTheme.GkgThemeCode
+            });
+
+            entity.Property(articleTheme => articleTheme.GkgThemeCode)
+                .HasMaxLength(256)
+                .IsRequired();
+
+            // Article relationship.
+            entity.HasOne(articleTheme => articleTheme.Article)
+                .WithMany(article => article.Themes)
+                .HasForeignKey(articleTheme => articleTheme.ArticleId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // Theme relationship.
+            entity.HasOne(articleTheme => articleTheme.GkgTheme)
+                .WithMany(theme => theme.ArticleThemes)
+                .HasForeignKey(articleTheme => articleTheme.GkgThemeCode)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // Support lookups of articles associated with a theme.
+            entity.HasIndex(articleTheme => articleTheme.GkgThemeCode);
         });
     }
 }

@@ -1,15 +1,31 @@
-import { Component } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { DatePipe } from '@angular/common';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { switchMap } from 'rxjs';
+import { ArticleService } from '../../services/article';
 
 @Component({
   selector: 'app-article',
-  imports: [RouterLink],
+  imports: [RouterLink, DatePipe],
   templateUrl: './article.html',
-  styleUrl: './article.css',
 })
-export class Article {
-  people = [1, 2, 3];
-  organisations = [1, 2];
-  places = [1, 2];
-  related = [1, 2, 3];
+export class ArticlePage {
+
+  private route = inject(ActivatedRoute);
+  
+  private articleService = inject(ArticleService);
+
+  article = toSignal(
+    this.route.paramMap.pipe(
+      switchMap(params => this.articleService.getById(params.get('id')!))
+    )
+  );
+
+  sameStory = toSignal(
+    this.route.paramMap.pipe(
+      switchMap(params => this.articleService.getSameStory(params.get('id')!))
+    ),
+    { initialValue: [] }
+  );
 }

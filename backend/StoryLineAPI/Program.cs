@@ -1,5 +1,8 @@
 using Google.Apis.Auth.OAuth2;
 using Google.Cloud.BigQuery.V2;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Data;
 using StoryLineAPI.Models;
 using StoryLineAPI.Services;
 
@@ -10,27 +13,35 @@ namespace StoryLineAPI
         public static void Main(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
-
+            var MyAllowSpecificOrigins = "_myAllowSpecificOrigins";
             // Add services to the container.
-            builder.Services.AddAuthorization();
-
             // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
             builder.Services.AddOpenApi();
 
-            // ProjectId comes from appsettings.json, CredentialsPath from User Secrets
-            var bqSettings = builder.Configuration.GetSection("BigQuery");
-            var credential = GoogleCredential.FromFile(bqSettings["CredentialsPath"]);
-            var bqClient = BigQueryClient.Create(bqSettings["ProjectId"], credential);
-            builder.Services.AddSingleton(bqClient);
-            builder.Services.AddScoped<BigQuerySearchService>();
+            builder.Services.AddDbContext<Project300DbContext>(options =>
+                options.UseSqlServer(
+                    builder.Configuration.GetConnectionString("StoryLine")));
 
-            // CORS
+            // BigQuery (advanced search)
+            // Only set up if this machine has a key path in User Secrets,
+            // so the API still runs for anyone who hasn't set BigQuery up
+            var bqSettings = builder.Configuration.GetSection("BigQuery");
+            var credentialsPath = bqSettings["CredentialsPath"];
+            if (!string.IsNullOrWhiteSpace(credentialsPath))
+            {
+                var credential = GoogleCredential.FromFile(credentialsPath);
+                var bqClient = BigQueryClient.Create(bqSettings["ProjectId"] ?? "p300-gdelt", credential);
+                builder.Services.AddSingleton(bqClient);
+                builder.Services.AddScoped<BigQuerySearchService>();
+            }
+
             builder.Services.AddCors(options =>
             {
-                options.AddPolicy("Frontend", policy =>
-                    policy.WithOrigins("http://localhost:4200")
-                          .AllowAnyHeader()
-                          .AllowAnyMethod());
+                options.AddPolicy(name: MyAllowSpecificOrigins,
+                                  policy =>
+                                  {
+                                      policy.WithOrigins("http://localhost:4200").AllowAnyHeader().AllowAnyMethod();
+                                  });
             });
 
             var app = builder.Build();
@@ -42,13 +53,32 @@ namespace StoryLineAPI
             }
 
             app.UseHttpsRedirection();
-            app.UseCors("Frontend");
-            app.UseAuthorization();
+            app.UseCors(MyAllowSpecificOrigins);
 
+            app.MapGet("/articles", async (int? limit, Project300DbContext db) =>
+            {
+                int batchLimit = limit ?? 100;
+
+                return db.Articles.Take(batchLimit).ToList();
+
+            })
+            .WithName("GetArticles");
+
+            app.MapGet("/articles/{id}", async (Guid id, Project300DbContext db) =>
+            {
+                return await db.Articles.FindAsync(id);
+            })
+            .WithName("GetArticleByID");
 
             // Advanced search: runs a GDELT search on BigQuery
-            app.MapPost("/api/gdelt-search", async (GdeltSearchRequest request, BigQuerySearchService search) =>
+            app.MapPost("/api/gdelt-search", async (GdeltSearchRequest request,
+                [FromServices] BigQuerySearchService? search) =>
             {
+                // No key set up on this machine, so the service was never registered
+                if (search == null)
+                    return Results.Json(new { error = "BigQuery search isn't set up on this machine." },
+                        statusCode: 503);
+
                 try
                 {
                     var result = await search.SearchAsync(request);
@@ -61,26 +91,8 @@ namespace StoryLineAPI
                 }
             });
 
-            var summaries = new[]
-            {
-                "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"
-            };
-
-            app.MapGet("/weatherforecast", (HttpContext httpContext) =>
-            {
-                var forecast = Enumerable.Range(1, 5).Select(index =>
-                    new WeatherForecast
-                    {
-                        Date = DateOnly.FromDateTime(DateTime.Now.AddDays(index)),
-                        TemperatureC = Random.Shared.Next(-20, 55),
-                        Summary = summaries[Random.Shared.Next(summaries.Length)]
-                    })
-                    .ToArray();
-                return forecast;
-            })
-            .WithName("GetWeatherForecast");
-
             app.Run();
+
         }
     }
 }

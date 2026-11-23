@@ -1,5 +1,6 @@
 ﻿using Data;
 using DataCollection.Services;
+using DataCollection.Services.Matching;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -10,25 +11,64 @@ internal class Program
 {
     static async Task Main(string[] args)
     {
-        Console.WriteLine("Project 300 - Matching Test Data Ingestion");
+        Console.WriteLine("Project 300 - Article Matching Pipeline");
         Console.WriteLine("-------------------------------------------");
         Console.WriteLine();
-        Console.WriteLine("1. GKG ingestion");
-        Console.WriteLine("2. RSS ingestion");
-        Console.WriteLine("3. Both GKG and RSS ingestion");
-        Console.WriteLine("4. Exit");
+
+        // Select the target database.
+        Console.WriteLine("Select target database:");
+        Console.WriteLine();
+        Console.WriteLine("1. MatchingTestDb (Development/Test)");
+        Console.WriteLine("2. StoryLine (Shared/Production)");
+        Console.WriteLine("3. Exit");
         Console.WriteLine();
 
-        Console.Write("Select an option: ");
-        string? selection = Console.ReadLine();
+        Console.Write("Select database: ");
+        string? databaseSelection = Console.ReadLine();
 
-        if (selection == "4")
+        if (databaseSelection == "3")
         {
             Console.WriteLine("Exiting application.");
             return;
         }
 
-        if (selection != "1" && selection != "2" && selection != "3")
+        if (databaseSelection != "1" && databaseSelection != "2")
+        {
+            Console.WriteLine("Invalid database selection.");
+            return;
+        }
+
+        var selectedDatabase = databaseSelection == "1"
+            ? "MatchingTestDb"
+            : "StoryLine";
+
+        Console.WriteLine();
+        Console.WriteLine($"Selected database: {selectedDatabase}");
+        Console.WriteLine();
+
+        // Select the process to run.
+        Console.WriteLine("Select process:");
+        Console.WriteLine();
+        Console.WriteLine("1. GKG parsing test");
+        Console.WriteLine("2. RSS ingestion test");
+        Console.WriteLine("3. Run complete article matching pipeline");
+        Console.WriteLine("4. Import GKG theme dictionary");
+        Console.WriteLine("5. Populate article theme associations");
+        Console.WriteLine("6. Exit");
+        Console.WriteLine();
+
+        Console.Write("Select an option: ");
+        string? selection = Console.ReadLine();
+
+        if (selection == "6")
+        {
+            Console.WriteLine("Exiting application.");
+            return;
+        }
+
+        if (selection != "1" && selection != "2" &&
+            selection != "3" && selection != "4" &&
+            selection != "5")
         {
             Console.WriteLine("Invalid selection.");
             return;
@@ -43,48 +83,231 @@ internal class Program
         // Configure dependency injection.
         var services = new ServiceCollection();
 
-        var connectionString = configuration.GetConnectionString("MatchingTestDb")
+        var matchingTestConnectionString = configuration.GetConnectionString("MatchingTestDb")
             ?? throw new InvalidOperationException(
                 "MatchingTestDb connection string was not found.");
 
+        var storyLineConnectionString = configuration.GetConnectionString("StoryLine")
+            ?? throw new InvalidOperationException(
+                "StoryLine connection string was not found.");
+
         services.AddDbContext<MatchingTestDbContext>(options =>
-            options.UseSqlServer(connectionString, sql =>
+            options.UseSqlServer(matchingTestConnectionString, sql =>
                 sql.CommandTimeout(180)));
+
+        services.AddDbContext<StoryLineDbContext>(options =>
+            options.UseSqlServer(storyLineConnectionString, sql =>
+                sql.CommandTimeout(180)));
+
+        // Resolve the ingestion context based on the selected database.
+        services.AddScoped<IIngestionDbContext>(serviceProvider =>
+            databaseSelection == "1"
+                ? serviceProvider.GetRequiredService<MatchingTestDbContext>()
+                : serviceProvider.GetRequiredService<StoryLineDbContext>());
 
         services.AddScoped<GkgIngestionService>();
         services.AddScoped<RssIngestionService>();
+        services.AddScoped<ArticleMatchingService>();
+        services.AddScoped<ArticleIngestionService>();
+        services.AddScoped<ArticleMatchingPipeline>();
+        services.AddScoped<GkgThemeDictionaryImportService>();
+        services.AddScoped<ArticleThemeAssociationService>();
 
         await using var serviceProvider = services.BuildServiceProvider();
 
-        // Create a scope for the selected ingestion processes.
+        // Create a scope for the selected process.
         await using var scope = serviceProvider.CreateAsyncScope();
 
-        if (selection == "1" || selection == "3")
-        {
-            await RunGkgIngestionAsync(scope.ServiceProvider);
-        }
+        // Verify the selected database connection.
+        var selectedDbContext = scope.ServiceProvider
+            .GetRequiredService<IIngestionDbContext>();
 
-        if (selection == "2" || selection == "3")
+        var connection = selectedDbContext.Database.GetDbConnection();
+
+        await connection.OpenAsync();
+
+        Console.WriteLine();
+        Console.WriteLine("Database connection verified.");
+        Console.WriteLine($"Server: {connection.DataSource}");
+        Console.WriteLine($"Database: {connection.Database}");
+        Console.WriteLine();
+
+        await connection.CloseAsync();
+
+        switch (selection)
         {
-            await RunRssIngestionAsync(scope.ServiceProvider);
+            case "1":
+                await RunGkgIngestionAsync(scope.ServiceProvider);
+                break;
+
+            case "2":
+                await RunRssIngestionAsync(scope.ServiceProvider);
+                break;
+
+            case "3":
+                await RunArticleMatchingPipelineAsync(scope.ServiceProvider);
+                break;
+
+            case "4":
+                await RunGkgThemeDictionaryImportAsync(scope.ServiceProvider);
+                break;
+
+            case "5":
+                await RunArticleThemeAssociationAsync(scope.ServiceProvider);
+                break;
         }
 
         Console.WriteLine();
-        Console.WriteLine("Selected ingestion processes completed.");
+        Console.WriteLine($"Selected process completed using {selectedDatabase}.");
     }
 
     /// <summary>
-    /// Locates extracted GKG files and imports them into MatchingTestDb.
+    /// Locates extracted GKG files and tests their parsing.
+    /// Successfully parsed files are returned to Pending status
+    /// because this option does not persist final Articles.
     /// </summary>
     private static async Task RunGkgIngestionAsync(
         IServiceProvider serviceProvider)
     {
         Console.WriteLine();
-        Console.WriteLine("GKG ingestion started.");
+        Console.WriteLine("GKG parsing test started.");
         Console.WriteLine();
 
-        // Locate the repository root and extracted GKG directory.
+        var gkgFiles = GetGkgFiles();
+
+        if (gkgFiles.Count == 0)
+        {
+            Console.WriteLine("No extracted GKG files were found.");
+            return;
+        }
+
+        var ingestionService = serviceProvider
+            .GetRequiredService<GkgIngestionService>();
+
+        var dbContext = serviceProvider
+            .GetRequiredService<IIngestionDbContext>();
+
+        foreach (var filePath in gkgFiles)
+        {
+            Console.WriteLine($"Processing: {Path.GetFileName(filePath)}");
+
+            var result = await ingestionService.ImportFileAsync(filePath);
+
+            if (result.WasSkipped)
+            {
+                Console.WriteLine("File skipped: already successfully processed.");
+                Console.WriteLine();
+                continue;
+            }
+
+            Console.WriteLine($"Scanned: {result.Manifest.RecordsScanned}");
+            Console.WriteLine($"Accepted: {result.Articles.Count}");
+            Console.WriteLine($"Skipped: {result.Manifest.RecordsSkipped}");
+
+            // This is a parsing test only. No Articles are persisted,
+            // so return the manifest to Pending for pipeline processing.
+            result.Manifest.Status = "Pending";
+            result.Manifest.RecordsImported = 0;
+            result.Manifest.StartedAtUtc = null;
+            result.Manifest.ProcessingDurationSeconds = null;
+
+            await dbContext.SaveChangesAsync();
+
+            Console.WriteLine("Manifest reset to Pending.");
+            Console.WriteLine();
+        }
+
+        Console.WriteLine("GKG parsing test completed.");
+    }
+
+    /// <summary>
+    /// Downloads configured RSS feeds and returns their articles as DTOs.
+    /// </summary>
+    private static async Task RunRssIngestionAsync(
+        IServiceProvider serviceProvider)
+    {
+        Console.WriteLine();
+        Console.WriteLine("RSS ingestion test started.");
+        Console.WriteLine();
+
+        var ingestionService = serviceProvider
+            .GetRequiredService<RssIngestionService>();
+
+        var articles = await ingestionService.ImportFeedsAsync();
+
+        Console.WriteLine();
+        Console.WriteLine($"Total RSS DTOs returned: {articles.Count}");
+        Console.WriteLine("RSS ingestion test completed.");
+    }
+
+    /// <summary>
+    /// Runs the complete RSS/GKG matching and Article persistence pipeline.
+    /// </summary>
+    private static async Task RunArticleMatchingPipelineAsync(
+        IServiceProvider serviceProvider)
+    {
+        Console.WriteLine();
+        Console.WriteLine("Starting complete article matching pipeline.");
+
+        var gkgFiles = GetGkgFiles();
+
+        if (gkgFiles.Count == 0)
+        {
+            Console.WriteLine("No extracted GKG files were found");
+            return;
+        }
+
+        Console.WriteLine($"GKG files discovered: {gkgFiles.Count}");
+
+        var pipeline = serviceProvider
+            .GetRequiredService<ArticleMatchingPipeline>();
+
+        await pipeline.RunAsync(gkgFiles);
+    }
+
+    /// <summary>
+    /// Imports the GKG theme reference dictionary into the selected database.
+    /// </summary>
+    private static async Task RunGkgThemeDictionaryImportAsync(
+        IServiceProvider serviceProvider)
+    {
+        Console.WriteLine();
+        Console.WriteLine("Starting GKG theme dictionary import.");
+
+        var importService = serviceProvider
+            .GetRequiredService<GkgThemeDictionaryImportService>();
+
+        await importService.ImportAsync();
+    }
+
+    /// <summary>
+    /// Populates ArticleThemes associations from existing Article.V2Themes data.
+    /// </summary>
+    private static async Task RunArticleThemeAssociationAsync(
+        IServiceProvider serviceProvider)
+    {
+        Console.WriteLine();
+        Console.WriteLine("Starting article theme association process.");
+
+        var associationService = serviceProvider
+            .GetRequiredService<ArticleThemeAssociationService>();
+
+        var result = await associationService.PopulateAssociationsAsync();
+
+        Console.WriteLine();
+        Console.WriteLine("Association processing summary:");
+        Console.WriteLine($"Articles processed: {result.ArticlesProcessed}");
+        Console.WriteLine($"Associations created: {result.AssociationsCreated}");
+        Console.WriteLine($"Unknown theme codes: {result.UnknownThemeCodes}");
+    }
+
+    /// <summary>
+    /// Locates all extracted GKG files.
+    /// </summary>
+    private static List<string> GetGkgFiles()
+    {
         var repositoryRoot = FindRepositoryRoot();
+
         var gkgDirectory = Path.Combine(
             repositoryRoot,
             "data",
@@ -97,7 +320,6 @@ internal class Program
                 $"Extracted GKG directory not found: {gkgDirectory}");
         }
 
-        // Find all extracted GKG files.
         var gkgFiles = Directory.GetFiles(
             gkgDirectory,
             "*.gkg.csv",
@@ -105,55 +327,11 @@ internal class Program
             .OrderBy(Path.GetFileName)
             .ToList();
 
-        if (gkgFiles.Count == 0)
-        {
-            Console.WriteLine("No extracted GKG files were found.");
-            Console.WriteLine($"Expected directory: {gkgDirectory}");
-            return;
-        }
-
         Console.WriteLine($"GKG directory: {gkgDirectory}");
         Console.WriteLine($"Files found: {gkgFiles.Count}");
         Console.WriteLine();
 
-        // Resolve the GKG ingestion service and process each file.
-        var ingestionService = serviceProvider
-            .GetRequiredService<GkgIngestionService>();
-
-        foreach (var filePath in gkgFiles)
-        {
-            Console.WriteLine($"Processing: {Path.GetFileName(filePath)}");
-
-            var manifest = await ingestionService.ImportFileAsync(filePath);
-
-            Console.WriteLine($"Status: {manifest.Status}");
-            Console.WriteLine($"Scanned: {manifest.RecordsScanned}");
-            Console.WriteLine($"Imported: {manifest.RecordsImported}");
-            Console.WriteLine($"Skipped: {manifest.RecordsSkipped}");
-            Console.WriteLine();
-        }
-
-        Console.WriteLine("GKG ingestion process completed.");
-    }
-
-    /// <summary>
-    /// Downloads configured RSS feeds and imports their articles
-    /// into MatchingTestDb.
-    /// </summary>
-    private static async Task RunRssIngestionAsync(
-        IServiceProvider serviceProvider)
-    {
-        Console.WriteLine();
-        Console.WriteLine("RSS ingestion started.");
-        Console.WriteLine();
-
-        var ingestionService = serviceProvider
-            .GetRequiredService<RssIngestionService>();
-
-        await ingestionService.ImportFeedsAsync();
-
-        Console.WriteLine();
-        Console.WriteLine("RSS ingestion process completed.");
+        return gkgFiles;
     }
 
     /// <summary>

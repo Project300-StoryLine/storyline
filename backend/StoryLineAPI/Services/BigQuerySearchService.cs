@@ -16,17 +16,17 @@ namespace StoryLineAPI.Services
         private static readonly DateOnly GdeltStartDate = new DateOnly(2015, 2, 19);
 
         // Longest text we accept in a text box, to stop silly inputs
-        private const int MaxTextLength = 100;     
+        private const int MaxTextLength = 100;
 
         // BigQueryClient comes from Program.cs
-        // limits come from appsettings.json
+        // Limits come from appsettings.json if set, otherwise these defaults are used
         public BigQuerySearchService(BigQueryClient client, IConfiguration config)
         {
             _client = client;
 
             var settings = config.GetSection("BigQuery");
-            _maxBytesBilled = settings.GetValue<long>("MaxBytesBilled");
-            _maxDays = settings.GetValue<int>("MaxDays");   
+            _maxBytesBilled = settings.GetValue<long>("MaxBytesBilled", 5_000_000_000);
+            _maxDays = settings.GetValue<int>("MaxDays", 7);
         }
 
         // Checks the request before anything is sent to BigQuery
@@ -142,4 +142,3 @@ namespace StoryLineAPI.Services
             text != null && text.Length > MaxTextLength;
     }
 }
-
