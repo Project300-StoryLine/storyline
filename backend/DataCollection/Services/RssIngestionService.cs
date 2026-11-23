@@ -1,6 +1,8 @@
 ﻿using DataCollection.Services.Matching.Models;
 using System.ServiceModel.Syndication;
+using System.Text.RegularExpressions;
 using System.Xml;
+using System.Xml.Linq;
 
 namespace DataCollection.Services
 {
@@ -130,14 +132,7 @@ namespace DataCollection.Services
                     .Name;
 
                 // Extract an image if the RSS feed provides one as an enclosure.
-                string? imageUrl = item.Links
-                    .FirstOrDefault(link =>
-                        link.RelationshipType == "enclosure" &&
-                        link.MediaType?.StartsWith(
-                            "image/",
-                            StringComparison.OrdinalIgnoreCase) == true)?
-                    .Uri?
-                    .ToString();
+                string? imageUrl = GetImageUrl(item);
 
                 DateTime? publishedAtUtc =
                     item.PublishDate == DateTimeOffset.MinValue
@@ -164,5 +159,47 @@ namespace DataCollection.Services
 
             return articles;
         }
+
+        private static string? GetImageUrl(SyndicationItem item)
+        {
+            // 1. Standard RSS enclosure
+            string? imageUrl = item.Links
+                .FirstOrDefault(link =>
+                    link.RelationshipType == "enclosure" &&
+                    link.MediaType?.StartsWith(
+                        "image/",
+                        StringComparison.OrdinalIgnoreCase) == true)?
+                .Uri?
+                .ToString();
+
+            if (imageUrl != null)
+                return imageUrl;
+
+            // 2. Media RSS: media:content and media:thumbnail
+            XNamespace media = "http://search.yahoo.com/mrss/";
+
+            foreach (var extension in item.ElementExtensions)
+            {
+                XElement element;
+
+                using (var reader = extension.GetReader())
+                {
+                    element = XElement.Load(reader);
+                }
+
+                if (element.Name == media + "content" ||
+                    element.Name == media + "thumbnail")
+                {
+                    string? url = (string?)element.Attribute("url");
+
+                    if (url != null)
+                        return url;
+                }
+            }
+
+            return null;
+        }
+
+
     }
 }
