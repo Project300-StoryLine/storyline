@@ -4,6 +4,7 @@ import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { ArticleCard } from '../../components/article-card/article-card';
 import { ArticleService } from '../../services/article';
+import { TOPICS } from '../../constants/topics';
 
 @Component({
   selector: 'app-home',
@@ -11,13 +12,11 @@ import { ArticleService } from '../../services/article';
   templateUrl: './home.html',
 })
 export class Home {
-
   private articleService = inject(ArticleService);
-  
   articles = toSignal(this.articleService.getLatest(), { initialValue: [] });
 
   today = new Date();
-  topics = ['All', 'Politics', 'Economy', 'Health', 'Housing', 'World', 'Climate'];
+  topics = TOPICS;
   selectedTopic = signal('All');
 
   // First article is the top story, the rest go in the grid

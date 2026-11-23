@@ -32,9 +32,10 @@ export class AdvancedSearch {
   });
 
   constructor() {
-    // "Edit search" on the results page sends the old search back in the URL, so refill the form
+    // Refill the form from the URL: "Edit search" on the results page sends the old search back,
+    // and "Try advanced search" on the Search page sends the keywords
     const params = this.route.snapshot.queryParams;
-    if (params['fromDate']) {
+    if (Object.keys(params).length) {
       this.form.patchValue(params);
       this.selectedSources.set(params['sources'] ? params['sources'].split(',') : []);
     }

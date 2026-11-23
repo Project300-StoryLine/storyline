@@ -1,8 +1,5 @@
+// Used by `ng build` (production build). Angular swaps in environment.development.ts for `ng serve`.
 export const environment = {
-  // StoryLineAPI "http" profile (backend/StoryLineAPI/Properties/launchSettings.json)
-  apiUrl: 'http://localhost:5218',
-
-  // true = use fake data in the services (no backend or Google credentials needed)
-  // false = call the real API
-  useFakeData: true,
+  // Set this to the deployed API address once the backend is hosted on AWS
+  apiUrl: '',
 };
