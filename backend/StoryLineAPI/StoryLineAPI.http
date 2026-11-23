@@ -1,6 +1,51 @@
-@StoryLineAPI_HostAddress = http://localhost:5218
+@StoryLineAPI_HostAddress = https://localhost:7048
 
-GET {{StoryLineAPI_HostAddress}}/weatherforecast/
-Accept: application/json
+### 1. Basic search: two sources, two days
+POST {{StoryLineAPI_HostAddress}}/api/gdelt-search
+Content-Type: application/json
 
-###
+{
+  "sources": ["rte.ie", "irishtimes.com"],
+  "fromDate": "2026-11-17",
+  "toDate": "2026-11-18"
+}
+
+### 2. Person search (type it with the fada to test the accent fix)
+POST {{StoryLineAPI_HostAddress}}/api/gdelt-search
+Content-Type: application/json
+
+{
+  "person": "Simon Harris",
+  "fromDate": "2026-11-17",
+  "toDate": "2026-11-18"
+}
+
+### 3. Keyword search: should match the URL even though the title has HTML codes
+POST {{StoryLineAPI_HostAddress}}/api/gdelt-search
+Content-Type: application/json
+
+{
+  "keywords": "Sinn Féin",
+  "sources": ["rte.ie"],
+  "fromDate": "2026-11-17",
+  "toDate": "2026-11-18"
+}
+
+### 4. Should FAIL with a 400: 8 days is over the limit (costs nothing)
+POST {{StoryLineAPI_HostAddress}}/api/gdelt-search
+Content-Type: application/json
+
+{
+  "fromDate": "2026-11-10",
+  "toDate": "2026-11-17"
+}
+
+### 5. Should FAIL with a 400: unknown source (costs nothing)
+POST {{StoryLineAPI_HostAddress}}/api/gdelt-search
+Content-Type: application/json
+
+{
+  "sources": ["cnn.com"],
+  "fromDate": "2026-11-17",
+  "toDate": "2026-11-18"
+}
