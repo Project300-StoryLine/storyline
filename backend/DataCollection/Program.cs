@@ -43,7 +43,7 @@ internal class Program
         // Configure dependency injection.
         var services = new ServiceCollection();
 
-        var connectionString = configuration.GetConnectionString("MatchingTestDb")
+        var connectionString = configuration.GetConnectionString("StoryLine")
             ?? throw new InvalidOperationException(
                 "MatchingTestDb connection string was not found.");
 

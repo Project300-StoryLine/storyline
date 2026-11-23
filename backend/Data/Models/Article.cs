@@ -28,16 +28,16 @@
 
         // GDELT counts and themes.
         public string? Counts { get; set; }
-        public string? V2Counts { get; set; }
-        public string? Themes { get; set; }
+        //public string? V2Counts { get; set; }
+        //public string? Themes { get; set; }
         public string? V2Themes { get; set; }
 
         // GDELT locations, people and organisations.
         public string? Locations { get; set; } // Simpler representation, easier to display.
-        public string? V2Locations { get; set; } // Includes additional geographic information and identifiers.
-        public string? Persons { get; set; } // Simpler list of person names, easier to display.
+        //public string? V2Locations { get; set; } // Includes additional geographic information and identifiers.
+        //public string? Persons { get; set; } // Simpler list of person names, easier to display.
         public string? V2Persons { get; set; } // Includes identifiers to help distinguish people with the same name.
-        public string? Organizations { get; set; } // Simpler list of organisation names, easier to display.
+        // public string? Organizations { get; set; } // Simpler list of organisation names, easier to display.
         public string? V2Organizations { get; set; } // Includes identifiers to help distinguish organisations with the same name.
 
         // GDELT tone, dates and Global Content Analysis Measures.
@@ -55,7 +55,7 @@
         public string? Quotations { get; set; }
         public string? AllNames { get; set; }
         public string? Amounts { get; set; }
-        public string? TranslationInfo { get; set; }
+        //public string? TranslationInfo { get; set; }
         public string? Extras { get; set; }
 
         // Optional relationship with a story.

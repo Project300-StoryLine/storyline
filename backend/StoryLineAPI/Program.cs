@@ -15,9 +15,8 @@ namespace StoryLineAPI
 
             builder.Services.AddDbContext<Project300DbContext>(options =>
                 options.UseSqlServer(
-                    builder.Configuration.GetConnectionString("NewsDatabase")));
+                    builder.Configuration.GetConnectionString("StoryLine")));
 
-            Project300DbContext db = new Project300DbContext();
 
             builder.Services.AddCors(options =>
             {
@@ -38,14 +37,14 @@ namespace StoryLineAPI
 
             app.UseHttpsRedirection();
             app.UseCors(MyAllowSpecificOrigins);
-            app.MapGet("/articles", () =>
+            app.MapGet("/articles", async (Project300DbContext db) =>
             {
                 return db.Articles.ToList();
 
             })
             .WithName("GetArticles");
 
-            app.MapGet("/articles/{id}", async (string id) =>
+            app.MapGet("/articles/{id}", async (Guid id, Project300DbContext db) =>
             {
                 return await db.Articles.FindAsync(id);
             })
