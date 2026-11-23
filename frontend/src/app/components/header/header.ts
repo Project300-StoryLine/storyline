@@ -1,10 +1,26 @@
-import { Component } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component, inject, signal } from '@angular/core';
+import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 
 @Component({
   selector: 'app-header',
-  imports: [RouterLink],
+  imports: [RouterLink, RouterLinkActive],
   templateUrl: './header.html',
-  styleUrl: './header.css',
 })
-export class Header {}
+
+export class Header {
+
+  private router = inject(Router);
+
+  dark = signal(false);
+
+  search(term: string) {
+    if (term.trim()) {
+      this.router.navigate(['/search'], { queryParams: { q: term.trim() } });
+    }
+  }
+
+  toggleDark() {
+    this.dark.update(d => !d);
+    document.documentElement.classList.toggle('dark', this.dark());
+  }
+}

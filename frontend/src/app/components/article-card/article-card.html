@@ -1,14 +1,43 @@
-<article class="card">
-    <div class="image">Image</div>
+<article class="flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:shadow-lg dark:border-slate-800 dark:bg-slate-900">
 
-    <div class="details">
-        <a routerLink="/article/1" class="headline">[Article headline]</a>
-        <p class="meta">[Source] (Date)</p>
-
-        <div class="tags">
-            <a routerLink="/person/1" class="tag">[Person]</a>
-            <a routerLink="/person/1" class="tag">[Organisation]</a>
-            <span class="tag">[Topic]</span>
-        </div>
+  @if (article().imageUrl) {
+    <img [src]="article().imageUrl" alt="" class="aspect-video w-full object-cover" />
+  } @else {
+    <div class="flex aspect-video flex-col justify-between bg-slate-200 p-4 dark:bg-slate-800">
+      <span class="self-start rounded-full bg-white/70 px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-slate-700 dark:bg-slate-900/60 dark:text-slate-300">
+        {{ article().category }}
+      </span>
+      <span class="font-display text-2xl font-extrabold text-slate-700 dark:text-slate-300">
+        {{ article().source }}
+      </span>
     </div>
+  }
+
+  <div class="flex flex-1 flex-col gap-2.5 p-4">
+    <div class="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
+      <span class="inline-flex size-5 items-center justify-center rounded-md bg-slate-200 text-[10px] font-extrabold text-slate-700 dark:bg-slate-700 dark:text-slate-200">
+        {{ article().source.charAt(0) }}
+      </span>
+      <span class="font-semibold text-slate-700 dark:text-slate-300">{{ article().source }}</span>
+      <span aria-hidden="true">·</span>
+      <span>{{ article().pubDate | date: 'd MMM, HH:mm' }}</span>
+    </div>
+
+    <a [routerLink]="['/article', article().id]"
+       class="font-display text-lg font-bold leading-6 text-slate-900 hover:text-indigo-600 dark:text-slate-50 dark:hover:text-indigo-400">
+      {{ article().title }}
+    </a>
+
+    <div class="mt-auto flex items-center gap-2 pt-1">
+      <span class="rounded-full border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:text-slate-300">
+        {{ article().category }}
+      </span>
+      <button type="button" aria-label="Save article"
+              class="ml-auto flex size-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
+        </svg>
+      </button>
+    </div>
+  </div>
 </article>
