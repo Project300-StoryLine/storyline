@@ -13,7 +13,7 @@ import { ArticleService } from '../../services/article';
 export class ArticlePage {
 
   private route = inject(ActivatedRoute);
-  
+
   private articleService = inject(ArticleService);
 
   article = toSignal(
@@ -28,6 +28,21 @@ export class ArticlePage {
       switchMap(params => this.articleService.getThemes(params.get('id')!))
     ),
     { initialValue: [] }
+  );
+
+  // Retrieve parsed GDELT intelligence for the current article
+  intelligence = toSignal(
+    this.route.paramMap.pipe(
+      switchMap(params => this.articleService.getIntelligence(params.get('id')!))
+    ),
+    {
+      initialValue: {
+        locations: [],
+        people: [],
+        organisations: [],
+        tone: []
+      }
+    }
   );
 
   sameStory = toSignal(

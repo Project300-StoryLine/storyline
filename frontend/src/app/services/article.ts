@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, catchError, of } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { Article } from '../models/article';
+import { Article, ArticleIntelligence } from '../models/article';
 
 const API = `${environment.apiUrl}/articles`;
 
@@ -31,6 +31,18 @@ export class ArticleService {
   getThemes(id: string): Observable<ArticleTheme[]> {
     return this.http.get<ArticleTheme[]>(`${API}/${id}/themes`).pipe(
       catchError(() => of([]))
+    );
+  }
+
+  // GET /articles/{id}/intelligence -> parsed GDELT intelligence for an article
+  getIntelligence(id: string): Observable<ArticleIntelligence> {
+    return this.http.get<ArticleIntelligence>(`${API}/${id}/intelligence`).pipe(
+      catchError(() => of({
+        locations: [],
+        people: [],
+        organisations: [],
+        tone: []
+      }))
     );
   }
 

@@ -2,6 +2,7 @@ using Google.Apis.Auth.OAuth2;
 using Google.Cloud.BigQuery.V2;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Globalization;
 using Data;
 using StoryLineAPI.Models;
 using StoryLineAPI.Services;
@@ -107,6 +108,45 @@ namespace StoryLineAPI
             })
             .WithName("GetArticleThemes");
 
+            // GET /articles/{id}/intelligence
+            // Retrieve processed GDELT intelligence for an individual article.
+            app.MapGet("/articles/{id:guid}/intelligence", async (Guid id, StoryLineDbContext db) =>
+            {
+                var article = await db.Articles
+                    .AsNoTracking()
+                    .Where(article => article.Id == id)
+                    .Select(article => new
+                    {
+                        article.Locations,
+                        article.V2Persons,
+                        article.V2Organizations,
+                        article.V2Tone
+                    })
+                    .FirstOrDefaultAsync();
+
+                if (article == null)
+                    return Results.NotFound();
+
+                var locations = GetProcessedLocations(article.Locations);
+
+                var people = GetUniqueEntities(
+                    ParseEntities(article.V2Persons));
+
+                var organisations = GetUniqueEntities(
+                    ParseEntities(article.V2Organizations));
+
+                var tone = ParseTone(article.V2Tone);
+
+                return Results.Ok(new
+                {
+                    locations,
+                    people,
+                    organisations,
+                    tone
+                });
+            })
+            .WithName("GetArticleIntelligence");
+
             // POST /api/gdelt-search
             // Advanced search: runs a GDELT search on BigQuery
             app.MapPost("/api/gdelt-search", async (
@@ -138,6 +178,264 @@ namespace StoryLineAPI
             });
 
             app.Run();
+        }
+
+        // GDELT Intelligence parsing
+
+        private sealed record GdeltLocation(
+            string Name,
+            string CountryCode);
+
+        private sealed record ParsedGdeltLocation(
+            GdeltLocation Location,
+            string Type);
+
+        private sealed record GdeltEntity(
+            string Name,
+            int? Count);
+
+        private sealed record GdeltToneMetric(
+            string Label,
+            double Value,
+            string DisplayValue);
+
+        // Parse GDELT locations and remove malformed entries and duplicates.
+        private static List<ParsedGdeltLocation> ParseLocations(
+            string? raw)
+        {
+            if (string.IsNullOrWhiteSpace(raw))
+                return [];
+
+            var locations = raw
+                .Split(';', StringSplitOptions.RemoveEmptyEntries)
+                .Select(entry => entry.Trim())
+                .Select(entry =>
+                {
+                    var fields = entry.Split('#');
+
+                    if (fields.Length < 7)
+                        return null;
+
+                    var type = fields[0].Trim();
+                    var name = fields[1].Trim();
+                    var countryCode = fields[2].Trim();
+
+                    if (string.IsNullOrWhiteSpace(name))
+                        return null;
+
+                    // Convert GDELT country codes to standard country names.
+                    if (type == "1")
+                    {
+                        name = GetCountryName(countryCode) ?? name;
+                    }
+
+                    // Remove repeated adjacent name parts.
+                    var parts = name
+                        .Split(',')
+                        .Select(part => part.Trim())
+                        .Where(part => !string.IsNullOrWhiteSpace(part))
+                        .ToList();
+
+                    var cleanedParts = parts
+                        .Where((part, index) =>
+                            index == 0 ||
+                            !part.Equals(
+                                parts[index - 1],
+                                StringComparison.OrdinalIgnoreCase))
+                        .ToList();
+
+                    name = string.Join(", ",
+                        cleanedParts.Where(part =>
+                            !part.Equals(
+                                "city of",
+                                StringComparison.OrdinalIgnoreCase)));
+
+                    var location = new GdeltLocation(
+                        name,
+                        countryCode);
+
+                    return new ParsedGdeltLocation(location, type);
+                })
+                .Where(location => location != null)
+                .Select(location => location!)
+                .ToList();
+
+            // Deduplicate equivalent location names, keeping the first occurrence.
+            var seen = new HashSet<string>();
+
+            return locations
+                .Where(location =>
+                    seen.Add(NormaliseText(location.Location.Name)))
+                .ToList();
+        }
+
+        // Process locations, suppressing redundant country-level entries
+        // when more specific locations from the same country are available.
+        private static List<GdeltLocation> GetProcessedLocations(
+            string? raw)
+        {
+            var locations = ParseLocations(raw);
+
+            // Identify countries which also have more specific locations.
+            var countriesWithSpecificLocations = locations
+                .Where(location => location.Type != "1")
+                .Select(location =>
+                    NormaliseText(location.Location.CountryCode))
+                .Where(countryCode => !string.IsNullOrWhiteSpace(countryCode))
+                .ToHashSet();
+
+            // Remove country-level entries where specific locations
+            // for that same country are already present.
+            return locations
+                .Where(location =>
+                    location.Type != "1" ||
+                    !countriesWithSpecificLocations.Contains(
+                        NormaliseText(location.Location.CountryCode)))
+                .Select(location => location.Location)
+                .ToList();
+        }
+
+        // Convert a country code into its standard country name.
+        private static string? GetCountryName(string? countryCode)
+        {
+            if (string.IsNullOrWhiteSpace(countryCode))
+                return null;
+
+            // EI is a GDELT code for Ireland rather than the ISO region code IE.
+            var normalisedCode = countryCode.Trim().ToUpperInvariant() == "EI"
+                ? "IE"
+                : countryCode.Trim();
+
+            try
+            {
+                return new RegionInfo(normalisedCode).EnglishName;
+            }
+            catch (ArgumentException)
+            {
+                // Unknown or unsupported region code.
+                return null;
+            }
+        }
+
+        // Parse People and Organisations using the same GDELT format.
+        private static List<GdeltEntity> ParseEntities(
+            string? raw)
+        {
+            if (string.IsNullOrWhiteSpace(raw))
+                return [];
+
+            return raw
+                .Split(';', StringSplitOptions.RemoveEmptyEntries)
+                .Select(entry => entry.Trim())
+                .Where(entry => !string.IsNullOrWhiteSpace(entry))
+                .Select(entry =>
+                {
+                    // The final comma separates the entity name from its GDELT count.
+                    var separatorIndex = entry.LastIndexOf(',');
+
+                    if (separatorIndex == -1)
+                    {
+                        return new GdeltEntity(entry, null);
+                    }
+
+                    var name = entry[..separatorIndex].Trim();
+                    var countText = entry[(separatorIndex + 1)..].Trim();
+
+                    if (string.IsNullOrWhiteSpace(name) ||
+                        string.IsNullOrWhiteSpace(countText) ||
+                        !int.TryParse(
+                            countText,
+                            NumberStyles.Integer,
+                            CultureInfo.InvariantCulture,
+                            out var count))
+                    {
+                        return new GdeltEntity(entry, null);
+                    }
+
+                    return new GdeltEntity(name, count);
+                })
+                .ToList();
+        }
+
+        // Remove duplicate entities, keeping the first occurrence.
+        private static List<GdeltEntity> GetUniqueEntities(
+            List<GdeltEntity> entities)
+        {
+            var seen = new HashSet<string>();
+
+            return entities
+                .Where(entity =>
+                {
+                    var key = NormaliseText(entity.Name);
+
+                    return !string.IsNullOrWhiteSpace(key) &&
+                           seen.Add(key);
+                })
+                .ToList();
+        }
+
+        // Parse the seven GDELT tone metrics.
+        private static List<GdeltToneMetric> ParseTone(
+            string? raw)
+        {
+            if (string.IsNullOrWhiteSpace(raw))
+                return [];
+
+            var values = raw
+                .Split(',')
+                .Select(value => value.Trim())
+                .Select(value =>
+                    double.TryParse(
+                        value,
+                        NumberStyles.Float,
+                        CultureInfo.InvariantCulture,
+                        out var parsed)
+                        ? (double?)parsed
+                        : null)
+                .ToList();
+
+            if (values.Count < 7 ||
+                values.Any(value => value == null ||
+                                 !double.IsFinite(value.Value)))
+            {
+                return [];
+            }
+
+            var definitions = new[]
+            {
+                ("Average tone", values[0]!.Value),
+                ("Positive score", values[1]!.Value),
+                ("Negative score", values[2]!.Value),
+                ("Polarity", values[3]!.Value),
+                ("Activity reference density", values[4]!.Value),
+                ("Self/group reference density", values[5]!.Value),
+                ("Word count", values[6]!.Value)
+            };
+
+            return definitions
+                .Select(metric => new GdeltToneMetric(
+                    metric.Item1,
+                    metric.Item2,
+                    metric.Item1 == "Word count"
+                        ? Math.Round(metric.Item2).ToString(
+                            "N0",
+                            CultureInfo.InvariantCulture)
+                        : metric.Item2.ToString(
+                            "F2",
+                            CultureInfo.InvariantCulture)))
+                .ToList();
+        }
+
+        private static string NormaliseText(
+            string value)
+        {
+            return string.Join(
+                " ",
+                value.Trim()
+                    .ToLowerInvariant()
+                    .Split(
+                        ' ',
+                        StringSplitOptions.RemoveEmptyEntries));
         }
     }
 }
