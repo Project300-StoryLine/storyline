@@ -23,6 +23,8 @@ namespace StoryLineAPI
                 options.UseSqlServer(
                     builder.Configuration.GetConnectionString("StoryLine")));
 
+            builder.Services.AddScoped<RelatedArticleService>();
+
             // BigQuery (advanced search)
             // Only set up if this machine has a key path in User Secrets,
             // so the API still runs for anyone who hasn't set BigQuery up
@@ -146,6 +148,20 @@ namespace StoryLineAPI
                 });
             })
             .WithName("GetArticleIntelligence");
+
+            // GET /articles/{id}/related
+            // Retrieve related articles ranked by shared GDELT intelligence.
+            app.MapGet("/articles/{id:guid}/related", async (
+                Guid id,
+                int? limit,
+                RelatedArticleService relatedArticleService) =>
+            {
+                var relatedArticles = await relatedArticleService
+                    .GetRelatedArticlesAsync(id, limit);
+
+                return Results.Ok(relatedArticles);
+            })
+            .WithName("GetRelatedArticles");
 
             // POST /api/gdelt-search
             // Advanced search: runs a GDELT search on BigQuery

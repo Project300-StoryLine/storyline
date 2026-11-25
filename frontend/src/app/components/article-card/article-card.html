@@ -1,7 +1,9 @@
 <article class="flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:shadow-lg dark:border-slate-800 dark:bg-slate-900">
 
-  @if (article().imageUrl) {
-    <img [src]="article().imageUrl" alt="" class="aspect-video w-full object-cover" />
+  @if (article().sharingImage || article().imageUrl) {
+    <img [src]="article().sharingImage || article().imageUrl"
+        alt=""
+        class="aspect-video w-full object-cover" />
   } @else {
     <div class="flex aspect-video flex-col justify-between bg-slate-200 p-4 dark:bg-slate-800">
       <span class="self-start rounded-full bg-white/70 px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-slate-700 dark:bg-slate-900/60 dark:text-slate-300">

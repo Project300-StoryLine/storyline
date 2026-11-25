@@ -4,6 +4,7 @@ export interface Article {
   content: string;
   link: string;
   imageUrl?: string;
+  sharingImage?: string | null;
   pubDate: string;
   source: string;
   category: string;
@@ -31,4 +32,22 @@ export interface ArticleIntelligence {
   people: ArticleEntity[];
   organisations: ArticleEntity[];
   tone: ArticleToneMetric[];
+}
+
+export interface RelatedArticle {
+  id: string;
+  headline: string;
+  description: string;
+  image: string | null;
+  publisher: string;
+  publishedAtUtc: string;
+  articleUrl: string;
+  themes: string[];
+  score: number;
+  sharedThemes: string[];
+  sharedPeople: string[];
+  sharedOrganisations: string[];
+  sharedLocations: string[];
+  sharedCityNames: string[];
+  sharedCountryCodes: string[];
 }

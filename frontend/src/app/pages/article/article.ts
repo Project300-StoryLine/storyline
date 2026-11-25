@@ -51,4 +51,12 @@ export class ArticlePage {
     ),
     { initialValue: [] }
   );
+
+  // Retrieve related articles based on GDELT intelligence
+  related = toSignal(
+    this.route.paramMap.pipe(
+      switchMap(params => this.articleService.getRelated(params.get('id')!))
+    ),
+    { initialValue: [] }
+  );
 }

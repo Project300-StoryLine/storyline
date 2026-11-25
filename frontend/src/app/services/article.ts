@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, catchError, of } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { Article, ArticleIntelligence } from '../models/article';
+import { Article, ArticleIntelligence, RelatedArticle } from '../models/article';
 
 const API = `${environment.apiUrl}/articles`;
 
@@ -50,6 +50,13 @@ export class ArticleService {
   // Not in the backend yet: until it is, this returns an empty list so the Article page still works
   getSameStory(id: string): Observable<Article[]> {
     return this.http.get<Article[]>(`${API}/${id}/same-story`).pipe(
+      catchError(() => of([]))
+    );
+  }
+
+  // GET /articles/{id}/related -> articles related through GDELT intelligence
+  getRelated(id: string): Observable<RelatedArticle[]> {
+    return this.http.get<RelatedArticle[]>(`${API}/${id}/related`).pipe(
       catchError(() => of([]))
     );
   }
