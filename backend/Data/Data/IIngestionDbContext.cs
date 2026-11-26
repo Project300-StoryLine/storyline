@@ -9,6 +9,8 @@ public interface IIngestionDbContext
 {
     DbSet<Article> Articles { get; }
 
+    DbSet<Story> Stories { get; }
+
     DbSet<IngestionFile> IngestionFiles { get; }
 
     DbSet<GkgTheme> GkgThemes { get; }

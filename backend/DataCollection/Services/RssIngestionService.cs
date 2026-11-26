@@ -1,5 +1,9 @@
-﻿using DataCollection.Services.Matching.Models;
+﻿using Data;
+using Data.Models;
+using DataCollection.Services.Matching.Models;
+using DataCollection.Services.StoryServices;
 using System.ServiceModel.Syndication;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Xml;
 using System.Xml.Linq;
@@ -109,6 +113,8 @@ namespace DataCollection.Services
             if (syndicationFeed == null)
                 return articles;
 
+            using var embeddingService = new EmbeddingService();
+
             foreach (SyndicationItem item in syndicationFeed.Items)
             {
                 // Prefer the alternate article link over enclosure links.
@@ -139,6 +145,10 @@ namespace DataCollection.Services
                         ? null
                         : item.PublishDate.UtcDateTime;
 
+                string articleText = $"{item.Title?.Text} {item.Summary?.Text}";
+                float[] embeddingVector = embeddingService.GetEmbedding(articleText);
+                string embeddingString = JsonSerializer.Serialize(embeddingVector);
+
                 var article = new RssArticleData
                 {
                     SourceName = feed.SourceName,
@@ -151,8 +161,11 @@ namespace DataCollection.Services
                     PublishedAtUtc = publishedAtUtc,
                     Author = author,
                     ImageUrl = imageUrl,
-                    RetrievedAtUtc = DateTime.UtcNow
+                    Embedding = embeddingString,
+                    RetrievedAtUtc = DateTime.UtcNow,
+                    
                 };
+
 
                 articles.Add(article);
             }

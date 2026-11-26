@@ -1,4 +1,6 @@
-﻿namespace DataCollection.Services.Matching.Models;
+﻿using Data.Models;
+
+namespace DataCollection.Services.Matching.Models;
 
 public class RssArticleData
 {
@@ -14,6 +16,9 @@ public class RssArticleData
     public string? ArticleUrl { get; set; }
     public string? Author { get; set; }
     public string? ImageUrl { get; set; }
+    public string? Embedding { get; set; }
+    public Guid? StoryId { get; set; }
+    public Story? Story { get; set; }
 
     // Article timestamps.
     public DateTime? PublishedAtUtc { get; set; }
