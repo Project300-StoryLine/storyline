@@ -87,7 +87,22 @@ namespace StoryLineAPI
 
                 var stories = await db.Stories
                     .AsNoTracking()
+                    .OrderByDescending(s => s.Id) // Recommended before .Take() for deterministic results
                     .Take(batchLimit)
+                    .Select(s => new
+                    {
+                        s.Id,
+                        s.Title,
+                        Articles = s.Articles.Select(a => new
+                        {
+                            a.Id,
+                            a.Title,
+                            a.Link,
+                            a.Source,
+                            a.PubDate,
+                            a.ImageUrl
+                        })
+                    })
                     .ToListAsync();
 
                 return Results.Ok(stories);
