@@ -1,8 +1,12 @@
 
 param(
-    # Number of hours of recent GDELT GKG archives to look for.
-    # Defaults to the previous 24 hours.
-    [int]$HoursBack = 24
+    # How far back the collection window begins.
+    # Defaults to 48 hours ago.
+    [int]$HoursBack = 24,
+
+    # Exclude archives newer than this many hours.
+    # Defaults to excluding the most recent 24 hours.
+    [int]$ExcludeRecentHours = 0
 )
 
 $ErrorActionPreference = "Stop"
@@ -19,6 +23,14 @@ if ($HoursBack -lt 1) {
     throw "HoursBack must be at least 1."
 }
 
+if ($ExcludeRecentHours -lt 0) {
+    throw "ExcludeRecentHours cannot be negative."
+}
+
+if ($ExcludeRecentHours -ge $HoursBack) {
+    throw "ExcludeRecentHours must be less than HoursBack."
+}
+
 # Create the GKG archive directory if it does not exist.
 New-Item -ItemType Directory -Force -Path $archiveDirectory |
     Out-Null
@@ -32,8 +44,12 @@ Invoke-WebRequest `
     -Uri $masterUrl `
     -OutFile $masterListPath
 
-# Calculate the UTC cutoff for the requested download window.
-$cutoff = [DateTime]::UtcNow.AddHours(-$HoursBack)
+# Capture the current UTC time once to ensure consistent window boundaries.
+$now = [DateTime]::UtcNow
+
+# Calculate the UTC collection window.
+$windowStart = $now.AddHours(-$HoursBack)
+$windowEnd = $now.AddHours(-$ExcludeRecentHours)
 
 $lines = Get-Content -LiteralPath $masterListPath
 
@@ -43,6 +59,9 @@ $totalFailed = 0
 
 Write-Host ""
 Write-Host "Searching for GKG archives..."
+Write-Host "Collection window (UTC):"
+Write-Host "From: $($windowStart.ToString('yyyy-MM-dd HH:mm:ss'))"
+Write-Host "To:   $($windowEnd.ToString('yyyy-MM-dd HH:mm:ss'))"
 
 # Find GKG archives within the requested time window.
 $archives = foreach ($line in $lines) {
@@ -81,7 +100,8 @@ $archives = foreach ($line in $lines) {
         [Globalization.DateTimeStyles]::AssumeUniversal
     ).ToUniversalTime()
 
-    if ($timestamp -ge $cutoff) {
+    # Include only archives within the historical collection window.
+    if ($timestamp -ge $windowStart -and $timestamp -lt $windowEnd) {
         [PSCustomObject]@{
             Timestamp = $timestamp
             Url = $url
@@ -139,6 +159,8 @@ Write-Host "========================================"
 Write-Host "GKG Download Complete"
 Write-Host "========================================"
 Write-Host "Hours searched: $HoursBack"
+Write-Host "Recent hours excluded: $ExcludeRecentHours"
+Write-Host "Window duration: $($HoursBack - $ExcludeRecentHours) hours"
 Write-Host "Downloaded: $totalDownloaded"
 Write-Host "Already had: $totalSkipped"
 Write-Host "Failed: $totalFailed"
