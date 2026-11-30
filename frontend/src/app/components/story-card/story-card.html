@@ -5,7 +5,7 @@
 
   <div class="flex flex-1 flex-col gap-2 p-4">
     <span class="self-start rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-800 dark:bg-amber-950 dark:text-amber-300">
-      {{ sources().length }} sources
+      {{ sources().length }} {{ sources().length === 1 ? 'source' : 'sources' }}
     </span>
     <span class="font-display text-lg font-bold leading-6">{{ story().title }}</span>
     <span class="mt-auto text-sm text-slate-500 dark:text-slate-400">

@@ -49,7 +49,7 @@
             <app-article-image [src]="topClusterImage()" class="aspect-video w-full md:aspect-auto md:w-2/5" />
             <div class="flex flex-1 flex-col justify-center gap-3.5 p-5 lg:p-7">
               <span class="self-start rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-800 dark:bg-amber-950 dark:text-amber-300">
-                Top story · covered by {{ topClusterSources().length }} sources
+                Top story · covered by {{ topClusterSources().length }} {{ topClusterSources().length === 1 ? 'source' : 'sources' }}
               </span>
               <a [routerLink]="['/story', story.id]"
                  class="font-display text-2xl font-extrabold leading-tight tracking-tight hover:text-indigo-600 lg:text-3xl dark:hover:text-indigo-400">
