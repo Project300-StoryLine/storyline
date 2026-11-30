@@ -60,6 +60,8 @@ public class ArticleIngestionService
         int updated = 0;
         int unchanged = 0;
 
+        List<Story> dbStories = _dbContext.Stories.Include(s => s.Articles).ToList();
+
         foreach (var match in latestMatches)
         {
             if (existingArticlesByUrl.TryGetValue(
@@ -83,7 +85,7 @@ public class ArticleIngestionService
                 var article = MapArticle(match);
 
                 //Story Relations 
-                List<Story> dbStories = _dbContext.Stories.ToList();
+                
                 await StoryService.AddArticleToStories(dbStories, article, _dbContext);
 
                 _dbContext.Articles.Add(article);
@@ -122,6 +124,7 @@ public class ArticleIngestionService
             IngestDate = rss.RetrievedAtUtc,
             Source = rss.SourceName ?? string.Empty,
             Category = rss.Category,
+            Embedding = rss.Embedding,
 
             // GKG information.
             RecordTimestampUtc = gkg.RecordTimestampUtc,
@@ -166,6 +169,7 @@ public class ArticleIngestionService
         article.IngestDate = rss.RetrievedAtUtc;
         article.Source = rss.SourceName ?? string.Empty;
         article.Category = rss.Category;
+        article.Embedding = rss.Embedding;
 
         // Update GKG information.
         article.RecordTimestampUtc = gkg.RecordTimestampUtc;
