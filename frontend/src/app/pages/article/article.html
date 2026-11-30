@@ -140,7 +140,7 @@
 
                     @if (relatedArticle.description) {
                       <p class="line-clamp-3 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-                        {{ relatedArticle.description }}
+                        {{ relatedArticle.description | stripHtml }}
                       </p>
                     }
 
