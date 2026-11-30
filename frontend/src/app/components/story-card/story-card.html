@@ -1,11 +1,7 @@
 <a [routerLink]="['/story', story().id]"
    class="flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:shadow-lg dark:border-slate-800 dark:bg-slate-900">
 
-  @if (image()) {
-    <img [src]="image()" alt="" class="aspect-video w-full object-cover" />
-  } @else {
-    <div class="aspect-video w-full bg-slate-200 dark:bg-slate-800"></div>
-  }
+  <app-article-image [src]="image()" class="aspect-video w-full" />
 
   <div class="flex flex-1 flex-col gap-2 p-4">
     <span class="self-start rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-800 dark:bg-amber-950 dark:text-amber-300">

@@ -29,10 +29,7 @@
       <!-- Top of the page: the biggest current story (several sources)... -->
       @if (topCluster(); as story) {
         <article class="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm md:flex-row dark:border-slate-800 dark:bg-slate-900">
-          @if (topClusterImage()) {
-            <img #clusterImage [src]="topClusterImage()" alt="" (error)="clusterImage.hidden = true"
-                 class="aspect-video w-full object-cover md:aspect-auto md:w-2/5" />
-          }
+          <app-article-image [src]="topClusterImage()" class="aspect-video w-full md:aspect-auto md:w-2/5" />
           <div class="flex flex-1 flex-col justify-center gap-3.5 p-5 lg:p-7">
             <span class="self-start rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-800 dark:bg-amber-950 dark:text-amber-300">
               Top story · covered by {{ topClusterSources().length }} sources
@@ -64,10 +61,7 @@
       <!-- ...or the newest article when there are no multi-source stories yet -->
       @if (topArticle(); as top) {
         <article class="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm md:flex-row dark:border-slate-800 dark:bg-slate-900">
-          @if (top.sharingImage || top.imageUrl) {
-            <img #topImage [src]="top.sharingImage || top.imageUrl" alt="" (error)="topImage.hidden = true"
-                 class="aspect-video w-full object-cover md:aspect-auto md:w-2/5" />
-          }
+          <app-article-image [src]="top.sharingImage || top.imageUrl" class="aspect-video w-full md:aspect-auto md:w-2/5" />
           <div class="flex flex-1 flex-col justify-center gap-3 p-5 lg:p-6">
             <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Top story</span>
             <a [routerLink]="['/article', top.id]"

@@ -6,10 +6,11 @@ import { of, switchMap } from 'rxjs';
 import { ArticleService } from '../../services/article';
 import { StoryService } from '../../services/story';
 import { StripHtmlPipe } from '../../pipes/strip-html';
+import { ArticleImage } from '../../components/article-image/article-image';
 
 @Component({
   selector: 'app-article',
-  imports: [RouterLink, DatePipe, StripHtmlPipe],
+  imports: [RouterLink, DatePipe, StripHtmlPipe, ArticleImage],
   templateUrl: './article.html',
 })
 export class ArticlePage {

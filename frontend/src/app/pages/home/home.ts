@@ -8,10 +8,11 @@ import { StoryService, storyImage, storyLatestDate, storySources } from '../../s
 import { StoryCard } from '../../components/story-card/story-card';
 import { TOPICS } from '../../constants/topics';
 import { StripHtmlPipe } from '../../pipes/strip-html';
+import { ArticleImage } from '../../components/article-image/article-image';
 
 @Component({
   selector: 'app-home',
-  imports: [ArticleCard, StoryCard, RouterLink, DatePipe, StripHtmlPipe],
+  imports: [ArticleCard, StoryCard, RouterLink, DatePipe, StripHtmlPipe, ArticleImage],
   templateUrl: './home.html',
 })
 export class Home {
