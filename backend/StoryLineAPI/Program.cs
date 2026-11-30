@@ -79,6 +79,22 @@ namespace StoryLineAPI
             })
             .WithName("GetArticles");
 
+            // GET /stories
+            // Retrieve all stories
+            app.MapGet("/stories", async (int? limit, StoryLineDbContext db) =>
+            {
+                int batchLimit = Math.Clamp(limit ?? 100, 1, 200);
+
+                var stories = await db.Stories
+                    .AsNoTracking()
+                    .Take(batchLimit)
+                    .ToListAsync();
+
+                return Results.Ok(stories);
+            })
+            .WithName("GetStories");
+
+
             // GET /articles/{id}
             // Retrieve an individual article without loading related GDELT data.
             app.MapGet("/articles/{id:guid}", async (Guid id, StoryLineDbContext db) =>
