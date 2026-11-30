@@ -96,7 +96,19 @@
         }
 
         <!-- Related Articles -->
-        @if (related().length > 0) {
+        @if (relatedLoading()) {
+          <section class="flex flex-col gap-4" role="status" aria-label="Finding related articles">
+            <div>
+              <h2 class="font-display text-2xl font-extrabold tracking-tight">Related Articles</h2>
+              <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Finding stories connected through shared people, topics and locations…</p>
+            </div>
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              @for (i of [1, 2]; track i) {
+                <app-skeleton-card />
+              }
+            </div>
+          </section>
+        } @else if (relatedArticles().length > 0) {
           <section class="flex flex-col gap-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div>
@@ -104,12 +116,12 @@
                 <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Stories connected through shared people, topics and locations.</p>
               </div>
               <span class="rounded-full bg-indigo-100 px-3 py-1 text-xs font-bold text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300">
-                {{ related().length }} articles
+                {{ relatedArticles().length }} articles
               </span>
             </div>
 
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              @for (relatedArticle of related(); track relatedArticle.id) {
+              @for (relatedArticle of relatedArticles(); track relatedArticle.id) {
                 <a [routerLink]="['/article', relatedArticle.id]"
                    class="group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white transition hover:border-indigo-300 hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:hover:border-indigo-700">
 

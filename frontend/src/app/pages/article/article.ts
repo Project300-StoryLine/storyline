@@ -7,10 +7,11 @@ import { ArticleService } from '../../services/article';
 import { StoryService } from '../../services/story';
 import { StripHtmlPipe } from '../../pipes/strip-html';
 import { ArticleImage } from '../../components/article-image/article-image';
+import { SkeletonCard } from '../../components/skeleton-card/skeleton-card';
 
 @Component({
   selector: 'app-article',
-  imports: [RouterLink, DatePipe, StripHtmlPipe, ArticleImage],
+  imports: [RouterLink, DatePipe, StripHtmlPipe, ArticleImage, SkeletonCard],
   templateUrl: './article.html',
 })
 export class ArticlePage {
@@ -62,11 +63,13 @@ export class ArticlePage {
     (this.story()?.articles ?? []).filter(other => other.id !== this.article()?.id)
   );
 
-  // Retrieve related articles based on GDELT intelligence
+  // Related articles based on GDELT intelligence. These take a few seconds to work out on the backend,
+  // so the page shows a loading section while related() is still undefined.
   related = toSignal(
     this.route.paramMap.pipe(
-      switchMap(params => this.articleService.getRelated(params.get('id')!))
-    ),
-    { initialValue: [] }
+      switchMap(params => this.articleService.getRelated(params.get('id')!).pipe(startWith(undefined)))
+    )
   );
+  relatedLoading = computed(() => this.related() === undefined);
+  relatedArticles = computed(() => this.related() ?? []);
 }
