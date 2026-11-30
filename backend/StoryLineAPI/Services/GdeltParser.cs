@@ -70,7 +70,7 @@ namespace StoryLineAPI.Services
             return names;
         }
 
-        // "-7.38,1.47,8.86,10.34,19.45,1.72,376"
+        // "-7.38,1.47..."
         // becomes -7.38 (the first value is the overall tone)
         public static double ParseTone(string? raw)
         {
@@ -85,7 +85,7 @@ namespace StoryLineAPI.Services
                 : 0;
         }
 
-        // 20261117221500 becomes 2026-11-17 22:15:00 (UTC)
+        // 20261117221500 becomes 2026-11-17 22:15:00
         public static DateTime ParseGdeltDate(long rawDate)
         {
             return DateTime.ParseExact(
