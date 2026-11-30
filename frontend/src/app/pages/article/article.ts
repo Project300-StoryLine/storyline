@@ -8,10 +8,11 @@ import { StoryService } from '../../services/story';
 import { StripHtmlPipe } from '../../pipes/strip-html';
 import { ArticleImage } from '../../components/article-image/article-image';
 import { SkeletonCard } from '../../components/skeleton-card/skeleton-card';
+import { ToneBadge } from '../../components/tone-badge/tone-badge';
 
 @Component({
   selector: 'app-article',
-  imports: [RouterLink, DatePipe, StripHtmlPipe, ArticleImage, SkeletonCard],
+  imports: [RouterLink, DatePipe, StripHtmlPipe, ArticleImage, SkeletonCard, ToneBadge],
   templateUrl: './article.html',
 })
 export class ArticlePage {
@@ -49,6 +50,11 @@ export class ArticlePage {
         tone: []
       }
     }
+  );
+
+  // GDELT's overall tone score for the article (the first of its tone metrics), or undefined if it has none
+  averageTone = computed(() =>
+    this.intelligence().tone.find(metric => metric.label === 'Average tone')?.value
   );
 
   // The story this article belongs to, loaded once the article (and its storyId) is in
