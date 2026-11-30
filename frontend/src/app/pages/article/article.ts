@@ -1,9 +1,10 @@
-import { Component, inject } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { Component, computed, inject } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { switchMap } from 'rxjs';
+import { of, switchMap } from 'rxjs';
 import { ArticleService } from '../../services/article';
+import { StoryService } from '../../services/story';
 
 @Component({
   selector: 'app-article',
@@ -11,10 +12,9 @@ import { ArticleService } from '../../services/article';
   templateUrl: './article.html',
 })
 export class ArticlePage {
-
   private route = inject(ActivatedRoute);
-
   private articleService = inject(ArticleService);
+  private storyService = inject(StoryService);
 
   article = toSignal(
     this.route.paramMap.pipe(
@@ -45,11 +45,16 @@ export class ArticlePage {
     }
   );
 
-  sameStory = toSignal(
-    this.route.paramMap.pipe(
-      switchMap(params => this.articleService.getSameStory(params.get('id')!))
-    ),
-    { initialValue: [] }
+  // The story this article belongs to, loaded once the article (and its storyId) is in
+  story = toSignal(
+    toObservable(this.article).pipe(
+      switchMap(article => (article?.storyId ? this.storyService.getById(article.storyId) : of(undefined)))
+    )
+  );
+
+  // The other outlets' articles in the same story
+  sameStory = computed(() =>
+    (this.story()?.articles ?? []).filter(other => other.id !== this.article()?.id)
   );
 
   // Retrieve related articles based on GDELT intelligence
