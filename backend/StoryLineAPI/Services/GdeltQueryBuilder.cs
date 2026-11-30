@@ -57,6 +57,9 @@ namespace StoryLineAPI.Services
             // Skip BBC Sounds podcast pages, they arent articles
             conditions.Add("DocumentIdentifier NOT LIKE '%/sounds/%'");
 
+            // English articles only
+            conditions.Add("(TranslationInfo IS NULL OR TranslationInfo = '')");
+
             // Person: GDELT stores names without accents, so normalise first
             if (!string.IsNullOrWhiteSpace(request.Person))
             {
