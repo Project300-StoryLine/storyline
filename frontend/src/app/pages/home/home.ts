@@ -30,10 +30,10 @@ export class Home {
   topics = TOPICS;
   selectedTopic = signal('All');
 
-  // Every story that has at least one article, most recently updated first
+  // Stories covered by 2+ articles (so there's coverage to compare), most recently updated first
   developingStories = computed(() =>
     (this.stories() ?? [])
-      .filter(story => story.articles.length >= 1)
+      .filter(story => story.articles.length >= 2)
       .sort((a, b) => storyLatestDate(b).localeCompare(storyLatestDate(a)))
   );
 
