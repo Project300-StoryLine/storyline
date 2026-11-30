@@ -87,7 +87,7 @@ namespace StoryLineAPI
 
                 var stories = await db.Stories
                     .AsNoTracking()
-                    .Where(s => s.Articles.Count >= 2)
+                    .Where(s => s.Articles.Count > 1)
                     .OrderByDescending(s => s.Id) // Recommended before .Take() for deterministic results
                     .Take(batchLimit)
                     .Select(s => new
