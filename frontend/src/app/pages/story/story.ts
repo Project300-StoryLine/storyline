@@ -4,11 +4,12 @@ import { DatePipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { switchMap } from 'rxjs';
 import { StoryService, storySources } from '../../services/story';
+import { StripHtmlPipe } from '../../pipes/strip-html';
 
 // One event covered by several outlets, shown as a timeline of how the coverage developed
 @Component({
   selector: 'app-story',
-  imports: [RouterLink, DatePipe],
+  imports: [RouterLink, DatePipe, StripHtmlPipe],
   templateUrl: './story.html',
 })
 export class StoryPage {

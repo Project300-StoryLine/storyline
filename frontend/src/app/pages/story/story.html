@@ -55,7 +55,7 @@
                    class="font-display text-lg font-bold leading-snug hover:text-indigo-600 dark:hover:text-indigo-400">
                   {{ article.title }}
                 </a>
-                <p class="line-clamp-2 text-sm text-slate-600 dark:text-slate-400">{{ article.content }}</p>
+                <p class="line-clamp-2 text-sm text-slate-600 dark:text-slate-400">{{ article.content | stripHtml }}</p>
               </div>
             </div>
           </li>

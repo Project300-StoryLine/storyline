@@ -5,10 +5,11 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { of, switchMap } from 'rxjs';
 import { ArticleService } from '../../services/article';
 import { StoryService } from '../../services/story';
+import { StripHtmlPipe } from '../../pipes/strip-html';
 
 @Component({
   selector: 'app-article',
-  imports: [RouterLink, DatePipe],
+  imports: [RouterLink, DatePipe, StripHtmlPipe],
   templateUrl: './article.html',
 })
 export class ArticlePage {

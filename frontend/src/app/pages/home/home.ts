@@ -7,10 +7,11 @@ import { ArticleService } from '../../services/article';
 import { StoryService, storyImage, storyLatestDate, storySources } from '../../services/story';
 import { StoryCard } from '../../components/story-card/story-card';
 import { TOPICS } from '../../constants/topics';
+import { StripHtmlPipe } from '../../pipes/strip-html';
 
 @Component({
   selector: 'app-home',
-  imports: [ArticleCard, StoryCard, RouterLink, DatePipe],
+  imports: [ArticleCard, StoryCard, RouterLink, DatePipe, StripHtmlPipe],
   templateUrl: './home.html',
 })
 export class Home {
