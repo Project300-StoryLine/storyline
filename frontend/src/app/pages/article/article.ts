@@ -2,7 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { of, switchMap } from 'rxjs';
+import { of, startWith, switchMap } from 'rxjs';
 import { ArticleService } from '../../services/article';
 import { StoryService } from '../../services/story';
 import { StripHtmlPipe } from '../../pipes/strip-html';
@@ -18,10 +18,13 @@ export class ArticlePage {
   private articleService = inject(ArticleService);
   private storyService = inject(StoryService);
 
+  // null while loading, undefined if the article doesn't exist.
+  // startWith(null) shows the loading state again when moving from one article to another.
   article = toSignal(
     this.route.paramMap.pipe(
-      switchMap(params => this.articleService.getById(params.get('id')!))
-    )
+      switchMap(params => this.articleService.getById(params.get('id')!).pipe(startWith(null)))
+    ),
+    { initialValue: null }
   );
 
   // Retrieve human-readable GKG themes for the current article

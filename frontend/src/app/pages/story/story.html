@@ -1,6 +1,14 @@
 @if (story() === null) {
   <!-- Loading -->
-  <main class="mx-auto max-w-4xl px-4 py-16 text-center text-slate-500 dark:text-slate-400">Loading story…</main>
+  <main class="mx-auto flex max-w-4xl animate-pulse flex-col gap-5 px-4 py-4 sm:px-6 lg:py-8" role="status" aria-label="Loading story">
+    <div class="h-4 w-32 rounded bg-slate-200 dark:bg-slate-800"></div>
+    <div class="h-7 w-40 rounded-full bg-slate-200 dark:bg-slate-800"></div>
+    <div class="h-9 w-full rounded bg-slate-200 dark:bg-slate-800"></div>
+    <div class="h-9 w-2/3 rounded bg-slate-200 dark:bg-slate-800"></div>
+    @for (i of [1, 2, 3]; track i) {
+      <div class="h-28 w-full rounded-2xl bg-slate-200 dark:bg-slate-800"></div>
+    }
+  </main>
 
 } @else if (story(); as s) {
   <main class="mx-auto flex max-w-4xl flex-col gap-8 px-4 py-4 sm:px-6 lg:py-8">

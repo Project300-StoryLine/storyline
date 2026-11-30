@@ -1,4 +1,20 @@
- @if (article(); as a) {
+@if (article() === null) {
+  <!-- Loading -->
+  <main class="mx-auto flex max-w-7xl animate-pulse flex-col gap-5 px-4 py-4 sm:px-6 lg:px-8 lg:py-6" role="status" aria-label="Loading article">
+    <div class="h-4 w-32 rounded bg-slate-200 dark:bg-slate-800"></div>
+    <div class="flex flex-col gap-10 lg:flex-row">
+      <div class="flex flex-1 flex-col gap-4">
+        <div class="h-4 w-48 rounded bg-slate-200 dark:bg-slate-800"></div>
+        <div class="h-9 w-full rounded bg-slate-200 dark:bg-slate-800"></div>
+        <div class="h-9 w-2/3 rounded bg-slate-200 dark:bg-slate-800"></div>
+        <div class="aspect-video w-full rounded-2xl bg-slate-200 dark:bg-slate-800"></div>
+        <div class="h-4 w-full rounded bg-slate-200 dark:bg-slate-800"></div>
+        <div class="h-4 w-5/6 rounded bg-slate-200 dark:bg-slate-800"></div>
+      </div>
+      <div class="h-80 w-full rounded-2xl bg-slate-200 lg:w-80 dark:bg-slate-800"></div>
+    </div>
+  </main>
+} @else if (article(); as a) {
   <main class="mx-auto flex max-w-7xl flex-col gap-5 px-4 py-4 sm:px-6 lg:px-8 lg:py-6">
 
     <!-- Breadcrumb -->

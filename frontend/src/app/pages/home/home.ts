@@ -9,18 +9,21 @@ import { StoryCard } from '../../components/story-card/story-card';
 import { TOPICS } from '../../constants/topics';
 import { StripHtmlPipe } from '../../pipes/strip-html';
 import { ArticleImage } from '../../components/article-image/article-image';
+import { SkeletonCard } from '../../components/skeleton-card/skeleton-card';
 
 @Component({
   selector: 'app-home',
-  imports: [ArticleCard, StoryCard, RouterLink, DatePipe, StripHtmlPipe, ArticleImage],
+  imports: [ArticleCard, StoryCard, RouterLink, DatePipe, StripHtmlPipe, ArticleImage, SkeletonCard],
   templateUrl: './home.html',
 })
 export class Home {
   private articleService = inject(ArticleService);
   private storyService = inject(StoryService);
 
-  articles = toSignal(this.articleService.getLatest(), { initialValue: [] });
-  stories = toSignal(this.storyService.getAll(), { initialValue: [] });
+  // undefined until the API answers, which is how the page knows it's still loading
+  articles = toSignal(this.articleService.getLatest());
+  stories = toSignal(this.storyService.getAll());
+  loading = computed(() => this.articles() === undefined || this.stories() === undefined);
 
   today = new Date();
   topics = TOPICS;
@@ -28,7 +31,7 @@ export class Home {
 
   // Stories covered by 2+ articles, most recently updated first
   developingStories = computed(() =>
-    this.stories()
+    (this.stories() ?? [])
       .filter(story => story.articles.length >= 2)
       .sort((a, b) => storyLatestDate(b).localeCompare(storyLatestDate(a)))
   );
@@ -40,11 +43,12 @@ export class Home {
   moreStories = computed(() => this.developingStories().slice(1, 4));
 
   // ...otherwise fall back to the newest article, as before
-  topArticle = computed(() => (this.topCluster() ? undefined : this.articles()[0]));
+  topArticle = computed(() => (this.topCluster() ? undefined : (this.articles() ?? [])[0]));
 
   // The grid skips the newest article only when it's already shown at the top
   latest = computed(() => {
-    const rest = this.topArticle() ? this.articles().slice(1) : this.articles();
+    const all = this.articles() ?? [];
+    const rest = this.topArticle() ? all.slice(1) : all;
     const topic = this.selectedTopic();
     return topic === 'All' ? rest : rest.filter(a => a.category === topic);
   });

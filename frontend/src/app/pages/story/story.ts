@@ -2,7 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { switchMap } from 'rxjs';
+import { startWith, switchMap } from 'rxjs';
 import { StoryService, storySources } from '../../services/story';
 import { StripHtmlPipe } from '../../pipes/strip-html';
 import { ArticleImage } from '../../components/article-image/article-image';
@@ -20,7 +20,7 @@ export class StoryPage {
   // null while loading, undefined if the story doesn't exist
   story = toSignal(
     this.route.paramMap.pipe(
-      switchMap(params => this.storyService.getById(params.get('id')!))
+      switchMap(params => this.storyService.getById(params.get('id')!).pipe(startWith(null)))
     ),
     { initialValue: null }
   );

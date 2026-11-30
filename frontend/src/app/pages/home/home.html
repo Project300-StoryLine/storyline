@@ -25,68 +25,86 @@
 
     <!-- Main column -->
     <div class="flex min-w-0 flex-1 flex-col gap-8">
-
-      <!-- Top of the page: the biggest current story (several sources)... -->
-      @if (topCluster(); as story) {
-        <article class="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm md:flex-row dark:border-slate-800 dark:bg-slate-900">
-          <app-article-image [src]="topClusterImage()" class="aspect-video w-full md:aspect-auto md:w-2/5" />
-          <div class="flex flex-1 flex-col justify-center gap-3.5 p-5 lg:p-7">
-            <span class="self-start rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-800 dark:bg-amber-950 dark:text-amber-300">
-              Top story · covered by {{ topClusterSources().length }} sources
-            </span>
-            <a [routerLink]="['/story', story.id]"
-               class="font-display text-2xl font-extrabold leading-tight tracking-tight hover:text-indigo-600 lg:text-3xl dark:hover:text-indigo-400">
-              {{ story.title }}
-            </a>
-            <span class="text-sm text-slate-500 dark:text-slate-400">{{ topClusterSources().join(', ') }}</span>
-            <a [routerLink]="['/story', story.id]"
-               class="mt-1 self-start rounded-xl bg-indigo-600 px-5 py-2.5 font-semibold text-white hover:bg-indigo-700 dark:bg-indigo-400 dark:text-slate-950 dark:hover:bg-indigo-300">
-              Compare coverage
-            </a>
+      @if (loading()) {
+        <!-- Loading: grey pulsing shapes where the top story and cards will appear -->
+        <div class="flex h-64 animate-pulse rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900" aria-hidden="true">
+          <div class="hidden w-2/5 bg-slate-200 md:block dark:bg-slate-800"></div>
+          <div class="flex flex-1 flex-col justify-center gap-4 p-6">
+            <div class="h-4 w-24 rounded bg-slate-200 dark:bg-slate-800"></div>
+            <div class="h-7 w-full rounded bg-slate-200 dark:bg-slate-800"></div>
+            <div class="h-7 w-3/4 rounded bg-slate-200 dark:bg-slate-800"></div>
+            <div class="h-4 w-1/2 rounded bg-slate-200 dark:bg-slate-800"></div>
           </div>
-        </article>
-
-        @if (moreStories().length > 0) {
-          <section class="flex flex-col gap-4">
-            <h2 class="font-display text-xl font-bold">More developing stories</h2>
-            <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
-              @for (more of moreStories(); track more.id) {
-                <app-story-card [story]="more" />
-              }
-            </div>
-          </section>
-        }
-      }
-
-      <!-- ...or the newest article when there are no multi-source stories yet -->
-      @if (topArticle(); as top) {
-        <article class="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm md:flex-row dark:border-slate-800 dark:bg-slate-900">
-          <app-article-image [src]="top.sharingImage || top.imageUrl" class="aspect-video w-full md:aspect-auto md:w-2/5" />
-          <div class="flex flex-1 flex-col justify-center gap-3 p-5 lg:p-6">
-            <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Top story</span>
-            <a [routerLink]="['/article', top.id]"
-               class="font-display text-xl font-extrabold leading-tight tracking-tight hover:text-indigo-600 lg:text-2xl dark:hover:text-indigo-400">
-              {{ top.title }}
-            </a>
-            <p class="line-clamp-3 text-slate-700 dark:text-slate-300">{{ top.content | stripHtml }}</p>
-            <span class="text-sm text-slate-500 dark:text-slate-400">
-              {{ top.source }} · {{ top.pubDate | date: 'HH:mm' }}
-            </span>
-          </div>
-        </article>
-      }
-
-      <!-- Latest -->
-      <section class="flex flex-col gap-4">
-        <h2 class="font-display text-xl font-bold">Latest</h2>
-        <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          @for (article of latest(); track article.id) {
-            <app-article-card [article]="article" />
-          } @empty {
-            <p class="text-slate-500 dark:text-slate-400">No {{ selectedTopic() }} articles yet.</p>
+        </div>
+        <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3" role="status" aria-label="Loading articles">
+          @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+            <app-skeleton-card />
           }
         </div>
-      </section>
+      } @else {
+
+        <!-- Top of the page: the biggest current story (several sources)... -->
+        @if (topCluster(); as story) {
+          <article class="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm md:flex-row dark:border-slate-800 dark:bg-slate-900">
+            <app-article-image [src]="topClusterImage()" class="aspect-video w-full md:aspect-auto md:w-2/5" />
+            <div class="flex flex-1 flex-col justify-center gap-3.5 p-5 lg:p-7">
+              <span class="self-start rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+                Top story · covered by {{ topClusterSources().length }} sources
+              </span>
+              <a [routerLink]="['/story', story.id]"
+                 class="font-display text-2xl font-extrabold leading-tight tracking-tight hover:text-indigo-600 lg:text-3xl dark:hover:text-indigo-400">
+                {{ story.title }}
+              </a>
+              <span class="text-sm text-slate-500 dark:text-slate-400">{{ topClusterSources().join(', ') }}</span>
+              <a [routerLink]="['/story', story.id]"
+                 class="mt-1 self-start rounded-xl bg-indigo-600 px-5 py-2.5 font-semibold text-white hover:bg-indigo-700 dark:bg-indigo-400 dark:text-slate-950 dark:hover:bg-indigo-300">
+                Compare coverage
+              </a>
+            </div>
+          </article>
+
+          @if (moreStories().length > 0) {
+            <section class="flex flex-col gap-4">
+              <h2 class="font-display text-xl font-bold">More developing stories</h2>
+              <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                @for (more of moreStories(); track more.id) {
+                  <app-story-card [story]="more" />
+                }
+              </div>
+            </section>
+          }
+        }
+
+        <!-- ...or the newest article when there are no multi-source stories yet -->
+        @if (topArticle(); as top) {
+          <article class="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm md:flex-row dark:border-slate-800 dark:bg-slate-900">
+            <app-article-image [src]="top.sharingImage || top.imageUrl" class="aspect-video w-full md:aspect-auto md:w-2/5" />
+            <div class="flex flex-1 flex-col justify-center gap-3 p-5 lg:p-6">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Top story</span>
+              <a [routerLink]="['/article', top.id]"
+                 class="font-display text-xl font-extrabold leading-tight tracking-tight hover:text-indigo-600 lg:text-2xl dark:hover:text-indigo-400">
+                {{ top.title }}
+              </a>
+              <p class="line-clamp-3 text-slate-700 dark:text-slate-300">{{ top.content | stripHtml }}</p>
+              <span class="text-sm text-slate-500 dark:text-slate-400">
+                {{ top.source }} · {{ top.pubDate | date: 'HH:mm' }}
+              </span>
+            </div>
+          </article>
+        }
+
+        <!-- Latest -->
+        <section class="flex flex-col gap-4">
+          <h2 class="font-display text-xl font-bold">Latest</h2>
+          <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            @for (article of latest(); track article.id) {
+              <app-article-card [article]="article" />
+            } @empty {
+              <p class="text-slate-500 dark:text-slate-400">No {{ selectedTopic() }} articles yet.</p>
+            }
+          </div>
+        </section>
+      }
     </div>
 
     <!-- Sidebar (desktop only) -->
