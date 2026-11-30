@@ -1,4 +1,6 @@
-﻿namespace Data.Models
+﻿using System.Text.Json.Serialization;
+
+namespace Data.Models
 {
     /// <summary>
     /// Represents a news article enriched with metadata from the GDELT
@@ -46,6 +48,7 @@
 
         // Vector embedding representation of the article, reserved for
         // future semantic similarity and search functionality.
+        [JsonIgnore]
         public string? Embedding { get; set; }
 
         // --------------------------------------------------
