@@ -23,7 +23,8 @@ export class Home {
   // undefined until the API answers, which is how the page knows it's still loading
   articles = toSignal(this.articleService.getLatest());
   stories = toSignal(this.storyService.getAll());
-  loading = computed(() => this.articles() === undefined || this.stories() === undefined);
+  articlesLoading = computed(() => this.articles() === undefined);
+  storiesLoading = computed(() => this.stories() === undefined);
 
   today = new Date();
   topics = TOPICS;
@@ -43,7 +44,10 @@ export class Home {
   moreStories = computed(() => this.developingStories().slice(1, 4));
 
   // ...otherwise fall back to the newest article, as before
-  topArticle = computed(() => (this.topCluster() ? undefined : (this.articles() ?? [])[0]));
+  // (waits for stories, so the grid doesn't shift when the top box is decided)
+  topArticle = computed(() =>
+    this.storiesLoading() || this.topCluster() ? undefined : (this.articles() ?? [])[0]
+  );
 
   // The grid skips the newest article only when it's already shown at the top
   latest = computed(() => {

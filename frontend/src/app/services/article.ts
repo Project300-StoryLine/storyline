@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, catchError, of } from 'rxjs';
+import { Observable, catchError, of, shareReplay } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { Article, ArticleIntelligence, RelatedArticle } from '../models/article';
 
@@ -15,9 +15,13 @@ export interface ArticleTheme {
 export class ArticleService {
   private http = inject(HttpClient);
 
-  // GET /articles -> articles for the Home page (backend returns up to 100)
+  // GET /articles -> articles for the Home page (backend returns up to 100).
+  // shareReplay(1) keeps the answer, so going back to Home doesn't download them again.
+  // The cache lasts until the page is refreshed.
+  private latest$ = this.http.get<Article[]>(API).pipe(shareReplay(1));
+
   getLatest(): Observable<Article[]> {
-    return this.http.get<Article[]>(API);
+    return this.latest$;
   }
 
   // GET /articles/{id} -> one article, or undefined if it doesn't exist

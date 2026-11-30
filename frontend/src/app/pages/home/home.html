@@ -25,8 +25,8 @@
 
     <!-- Main column -->
     <div class="flex min-w-0 flex-1 flex-col gap-8">
-      @if (loading()) {
-        <!-- Loading: grey pulsing shapes where the top story and cards will appear -->
+      @if (storiesLoading() || articlesLoading()) {
+        <!-- Loading: top box (waits for stories) -->
         <div class="flex h-64 animate-pulse rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900" aria-hidden="true">
           <div class="hidden w-2/5 bg-slate-200 md:block dark:bg-slate-800"></div>
           <div class="flex flex-1 flex-col justify-center gap-4 p-6">
@@ -36,13 +36,7 @@
             <div class="h-4 w-1/2 rounded bg-slate-200 dark:bg-slate-800"></div>
           </div>
         </div>
-        <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3" role="status" aria-label="Loading articles">
-          @for (i of [1, 2, 3, 4, 5, 6]; track i) {
-            <app-skeleton-card />
-          }
-        </div>
       } @else {
-
         <!-- Top of the page: the biggest current story (several sources)... -->
         @if (topCluster(); as story) {
           <article class="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm md:flex-row dark:border-slate-800 dark:bg-slate-900">
@@ -93,18 +87,25 @@
           </article>
         }
 
-        <!-- Latest -->
-        <section class="flex flex-col gap-4">
-          <h2 class="font-display text-xl font-bold">Latest</h2>
-          <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+      }
+
+      <!-- Latest: shown as soon as the articles arrive, without waiting for stories -->
+      <section class="flex flex-col gap-4">
+        <h2 class="font-display text-xl font-bold">Latest</h2>
+        <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          @if (articlesLoading()) {
+            @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+              <app-skeleton-card />
+            }
+          } @else {
             @for (article of latest(); track article.id) {
               <app-article-card [article]="article" />
             } @empty {
               <p class="text-slate-500 dark:text-slate-400">No {{ selectedTopic() }} articles yet.</p>
             }
-          </div>
-        </section>
-      }
+          }
+        </div>
+      </section>
     </div>
 
     <!-- Sidebar (desktop only) -->

@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, catchError, of } from 'rxjs';
+import { Observable, catchError, of, shareReplay } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { Story } from '../models/story';
 
@@ -10,11 +10,13 @@ const API = `${environment.apiUrl}/stories`;
 export class StoryService {
   private http = inject(HttpClient);
 
-  // GET /stories -> every story with its articles
-  // Not in the backend yet: returns an empty list until it is, so Home falls back to the top article
+  // GET /stories -> stories with their articles.
+  // Cached like ArticleService.getLatest(). Only a successful answer is kept, so a failed request is tried again next time.
+  private all$ = this.http.get<Story[]>(API).pipe(shareReplay(1));
+
   getAll(): Observable<Story[]> {
-    return this.http.get<Story[]>(API).pipe(
-      catchError(() => of([]))
+    return this.all$.pipe(
+      catchError(() => of([])) // if it fails, Home falls back to the top article
     );
   }
 
