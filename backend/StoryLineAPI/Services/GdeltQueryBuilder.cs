@@ -7,7 +7,6 @@ namespace StoryLineAPI.Services
     // Only builds text and parameters, it never talks to BigQuery itself
     public static class GdeltQueryBuilder
     {
-        // Most results returned by one search
         public const int MaxResults = 100;
 
         // Sources users can search. Matches NewsSourceFilter in DataCollection
@@ -18,8 +17,7 @@ namespace StoryLineAPI.Services
             "bbc.co.uk", "bbc.com", "theguardian.com"
         };
 
-        // Topics shown in the dropdown, and the GDELT theme text each one matches
-        // A theme matches if it contains any of these, eg. "HOUSING" matches ECON_HOUSING_PRICES
+        // Topics shown in the dropdown, and the GDELT theme text each one matches 
         public static readonly Dictionary<string, string[]> TopicThemes =
             new(StringComparer.OrdinalIgnoreCase)
             {
@@ -34,8 +32,6 @@ namespace StoryLineAPI.Services
             };
 
         // Builds the SQL for a request, plus the parameter values to send with it
-        // Only adds a condition for each filter the user actually filled in
-        // Assumes the request has already passed Validate
         public static (string Sql, List<BigQueryParameter> Parameters) BuildSql(GdeltSearchRequest request)
         {
             var conditions = new List<string>();
@@ -78,7 +74,6 @@ namespace StoryLineAPI.Services
             }
 
             // Keywords: GDELT has no article text, so search the title OR the URL
-            // URLs often contain the headline words, eg. "1599610-sinn-fein-gender"
             if (!string.IsNullOrWhiteSpace(request.Keywords))
             {
                 conditions.Add(

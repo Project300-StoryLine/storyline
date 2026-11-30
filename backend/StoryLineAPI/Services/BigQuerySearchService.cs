@@ -15,7 +15,7 @@ namespace StoryLineAPI.Services
         // GDELT data starts here, so earlier dates return nothing
         private static readonly DateOnly GdeltStartDate = new DateOnly(2015, 2, 19);
 
-        // Longest text we accept in a text box, to stop silly inputs
+        // Longest text we accept in a text box
         private const int MaxTextLength = 100;
 
         // BigQueryClient comes from Program.cs
@@ -47,7 +47,7 @@ namespace StoryLineAPI.Services
             if (request.ToDate > today)
                 return "The to date can't be in the future.";
 
-            // +1 so the 10th to the 16th counts as 7 days, not 6
+            // +1 so the 10th to the 16th counts as 7 days
             var days = request.ToDate.DayNumber - request.FromDate.DayNumber + 1;
             if (days > _maxDays)
                 return $"Searches can cover at most {_maxDays} days.";
@@ -85,7 +85,7 @@ namespace StoryLineAPI.Services
 
             try
             {
-                // Dry run: free, just asks how much the query would scan
+                // Dry run: free, asks how much the query would scan
                 var dryRun = await _client.CreateQueryJobAsync(sql, parameters,
                     new QueryOptions { DryRun = true });
 
@@ -96,7 +96,7 @@ namespace StoryLineAPI.Services
                         "This search is too large. Try fewer days or remove the topic filter.");
 
                 // Run it for real. MaximumBytesBilled is a second safety net:
-                // BigQuery itself refuses if the query would go over the limit
+                // BigQuery refuses if the query would go over the limit
                 var results = await _client.ExecuteQueryAsync(sql, parameters,
                     new QueryOptions { MaximumBytesBilled = _maxBytesBilled });
 
@@ -132,7 +132,7 @@ namespace StoryLineAPI.Services
             }
             catch (GoogleApiException ex)
             {
-                // Anything BigQuery itself rejected, including going over MaximumBytesBilled
+                // Anything BigQuery rejected, including going over MaximumBytesBilled
                 throw new GdeltSearchException(
                     "The search couldn't be run on BigQuery. Try a smaller search.", ex);
             }
