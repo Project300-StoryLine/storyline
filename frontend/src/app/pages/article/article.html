@@ -1,4 +1,20 @@
- @if (article(); as a) {
+@if (article() === null) {
+  <!-- Loading -->
+  <main class="mx-auto flex max-w-7xl animate-pulse flex-col gap-5 px-4 py-4 sm:px-6 lg:px-8 lg:py-6" role="status" aria-label="Loading article">
+    <div class="h-4 w-32 rounded bg-slate-200 dark:bg-slate-800"></div>
+    <div class="flex flex-col gap-10 lg:flex-row">
+      <div class="flex flex-1 flex-col gap-4">
+        <div class="h-4 w-48 rounded bg-slate-200 dark:bg-slate-800"></div>
+        <div class="h-9 w-full rounded bg-slate-200 dark:bg-slate-800"></div>
+        <div class="h-9 w-2/3 rounded bg-slate-200 dark:bg-slate-800"></div>
+        <div class="aspect-video w-full rounded-2xl bg-slate-200 dark:bg-slate-800"></div>
+        <div class="h-4 w-full rounded bg-slate-200 dark:bg-slate-800"></div>
+        <div class="h-4 w-5/6 rounded bg-slate-200 dark:bg-slate-800"></div>
+      </div>
+      <div class="h-80 w-full rounded-2xl bg-slate-200 lg:w-80 dark:bg-slate-800"></div>
+    </div>
+  </main>
+} @else if (article(); as a) {
   <main class="mx-auto flex max-w-7xl flex-col gap-5 px-4 py-4 sm:px-6 lg:px-8 lg:py-6">
 
     <!-- Breadcrumb -->
@@ -21,15 +37,18 @@
             <span aria-hidden="true">·</span>
             <span>{{ a.pubDate | date: 'd MMM, HH:mm' }}</span>
             <span class="rounded-full border border-slate-200 px-2.5 py-0.5 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:text-slate-300">{{ a.category }}</span>
+            @if (averageTone() !== undefined) {
+              <span class="inline-flex items-center gap-1.5" title="How positive or negative the article's wording is, scored by GDELT">
+                Tone <app-tone-badge [tone]="averageTone()!" />
+              </span>
+            }
           </div>
 
           <h1 class="font-display text-[27px] font-extrabold leading-tight tracking-tight lg:text-[38px]">{{ a.title }}</h1>
 
-          @if (a.sharingImage || a.imageUrl) {
-            <img [src]="a.sharingImage || a.imageUrl" alt="" class="aspect-video w-full rounded-2xl object-cover" />
-          }
+          <app-article-image [src]="a.sharingImage || a.imageUrl" class="aspect-video w-full rounded-2xl" />
 
-          <p class="text-[17px] leading-relaxed text-slate-700 lg:text-[19px] dark:text-slate-300">{{ a.content }}</p>
+          <p class="text-[17px] leading-relaxed text-slate-700 lg:text-[19px] dark:text-slate-300">{{ a.content | stripHtml }}</p>
           <span class="text-sm text-slate-500 dark:text-slate-400">Summary from the publisher's feed. The full article is on {{ a.source }}.</span>
 
           <div class="flex flex-wrap gap-2.5">
@@ -37,7 +56,7 @@
                class="inline-flex h-12 items-center gap-2.5 rounded-xl bg-indigo-600 px-5 font-semibold text-white hover:bg-indigo-700 dark:bg-indigo-400 dark:text-slate-950 dark:hover:bg-indigo-300">
               Read full article on {{ a.source }}
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a2 2 0 0 1-1-1V7a2 2 0 0 a1-1h5"/>
+                <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>
               </svg>
             </a>
             <button type="button"
@@ -58,6 +77,11 @@
               <span class="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-800 dark:bg-amber-950 dark:text-amber-300">
                 {{ sameStory().length + 1 }} sources
               </span>
+              @if (story(); as s) {
+                <a [routerLink]="['/story', s.id]" class="ml-auto text-sm font-semibold text-indigo-600 hover:underline dark:text-indigo-400">
+                  Open full story
+                </a>
+              }
             </div>
             @for (other of sameStory(); track other.id) {
               <a [routerLink]="['/article', other.id]"
@@ -75,7 +99,19 @@
         }
 
         <!-- Related Articles -->
-        @if (related().length > 0) {
+        @if (relatedLoading()) {
+          <section class="flex flex-col gap-4" role="status" aria-label="Finding related articles">
+            <div>
+              <h2 class="font-display text-2xl font-extrabold tracking-tight">Related Articles</h2>
+              <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Finding stories connected through shared people, topics and locations…</p>
+            </div>
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              @for (i of [1, 2]; track i) {
+                <app-skeleton-card />
+              }
+            </div>
+          </section>
+        } @else if (relatedArticles().length > 0) {
           <section class="flex flex-col gap-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div>
@@ -83,26 +119,16 @@
                 <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Stories connected through shared people, topics and locations.</p>
               </div>
               <span class="rounded-full bg-indigo-100 px-3 py-1 text-xs font-bold text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300">
-                {{ related().length }} articles
+                {{ relatedArticles().length }} articles
               </span>
             </div>
 
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              @for (relatedArticle of related(); track relatedArticle.id) {
+              @for (relatedArticle of relatedArticles(); track relatedArticle.id) {
                 <a [routerLink]="['/article', relatedArticle.id]"
                    class="group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white transition hover:border-indigo-300 hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:hover:border-indigo-700">
 
-                  @if (relatedArticle.image) {
-                    <img [src]="relatedArticle.image"
-                         [alt]="relatedArticle.headline"
-                         class="aspect-video w-full object-cover transition duration-300 group-hover:scale-[1.02]" />
-                  } @else {
-                    <div class="flex aspect-video w-full items-center justify-center bg-slate-100 dark:bg-slate-800">
-                      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="text-slate-400" aria-hidden="true">
-                        <path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h5"/>
-                      </svg>
-                    </div>
-                  }
+                  <app-article-image [src]="relatedArticle.image" class="aspect-video w-full" />
 
                   <div class="flex flex-1 flex-col gap-2.5 p-4">
                     <div class="flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
@@ -117,7 +143,7 @@
 
                     @if (relatedArticle.description) {
                       <p class="line-clamp-3 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-                        {{ relatedArticle.description }}
+                        {{ relatedArticle.description | stripHtml }}
                       </p>
                     }
 
@@ -165,12 +191,7 @@
               <h3 class="mb-2 text-sm font-semibold text-slate-700 dark:text-slate-300">People</h3>
               <div class="flex flex-col gap-2">
                 @for (person of intelligence().people; track person.name) {
-                  <div class="flex items-center justify-between gap-3">
-                    <span class="text-sm text-slate-700 dark:text-slate-300">{{ person.name }}</span>
-                    @if (person.count !== null) {
-                      <span class="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-500 dark:bg-slate-800 dark:text-slate-400">{{ person.count }}</span>
-                    }
-                  </div>
+                  <span class="text-sm text-slate-700 dark:text-slate-300">{{ person.name }}</span>
                 }
               </div>
             </div>
@@ -182,12 +203,7 @@
               <h3 class="mb-2 text-sm font-semibold text-slate-700 dark:text-slate-300">Organisations</h3>
               <div class="flex flex-col gap-2">
                 @for (organisation of intelligence().organisations; track organisation.name) {
-                  <div class="flex items-center justify-between gap-3">
-                    <span class="text-sm text-slate-700 dark:text-slate-300">{{ organisation.name }}</span>
-                    @if (organisation.count !== null) {
-                      <span class="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-500 dark:bg-slate-800 dark:text-slate-400">{{ organisation.count }}</span>
-                    }
-                  </div>
+                  <span class="text-sm text-slate-700 dark:text-slate-300">{{ organisation.name }}</span>
                 }
               </div>
             </div>
