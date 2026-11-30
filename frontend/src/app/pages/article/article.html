@@ -41,9 +41,7 @@
 
           <h1 class="font-display text-[27px] font-extrabold leading-tight tracking-tight lg:text-[38px]">{{ a.title }}</h1>
 
-          @if (a.sharingImage || a.imageUrl) {
-            <img [src]="a.sharingImage || a.imageUrl" alt="" class="aspect-video w-full rounded-2xl object-cover" />
-          }
+          <app-article-image [src]="a.sharingImage || a.imageUrl" class="aspect-video w-full rounded-2xl" />
 
           <p class="text-[17px] leading-relaxed text-slate-700 lg:text-[19px] dark:text-slate-300">{{ a.content | stripHtml }}</p>
           <span class="text-sm text-slate-500 dark:text-slate-400">Summary from the publisher's feed. The full article is on {{ a.source }}.</span>
