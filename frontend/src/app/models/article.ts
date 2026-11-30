@@ -18,6 +18,8 @@ export interface ArticleLocation {
 
 export interface ArticleEntity {
   name: string;
+  // Not shown: in GDELT this number is where the name appears in the text (character offset),
+  // not how many times it's mentioned
   count: number | null;
 }
 
