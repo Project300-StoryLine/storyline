@@ -84,7 +84,7 @@ public class ArticleIngestionService
 
                 //Story Relations 
                 List<Story> dbStories = _dbContext.Stories.ToList();
-                StoryService.AddArticleToStories(dbStories, article, _dbContext);
+                await StoryService.AddArticleToStories(dbStories, article, _dbContext);
 
                 _dbContext.Articles.Add(article);
 
