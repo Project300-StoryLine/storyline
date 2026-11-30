@@ -163,7 +163,7 @@ namespace DataCollection.Services
                     ImageUrl = imageUrl,
                     Embedding = embeddingString,
                     RetrievedAtUtc = DateTime.UtcNow,
-                    
+
                 };
 
 
@@ -185,34 +185,132 @@ namespace DataCollection.Services
                 .Uri?
                 .ToString();
 
-            if (imageUrl != null)
+            if (IsValidImageUrl(imageUrl))
                 return imageUrl;
 
-            // 2. Media RSS: media:content and media:thumbnail
+            // 2. Media RSS
             XNamespace media = "http://search.yahoo.com/mrss/";
+
+            var candidates = new List<ImageCandidate>();
 
             foreach (var extension in item.ElementExtensions)
             {
-                XElement element;
-
-                using (var reader = extension.GetReader())
+                // Only inspect relevant Media RSS elements.
+                if (extension.OuterNamespace != media.NamespaceName ||
+                    (extension.OuterName != "content" &&
+                     extension.OuterName != "thumbnail" &&
+                     extension.OuterName != "group"))
                 {
-                    element = XElement.Load(reader);
+                    continue;
                 }
 
-                if (element.Name == media + "content" ||
-                    element.Name == media + "thumbnail")
+                try
                 {
-                    string? url = (string?)element.Attribute("url");
+                    using var reader = extension.GetReader();
 
-                    if (url != null)
-                        return url;
+                    XElement element = XElement.Load(reader.ReadSubtree());
+
+                    // Direct media:content or media:thumbnail.
+                    if (element.Name == media + "content" ||
+                        element.Name == media + "thumbnail")
+                    {
+                        AddImageCandidate(element, media, candidates);
+                    }
+
+                    // Nested media:content and media:thumbnail inside media:group.
+                    else if (element.Name == media + "group")
+                    {
+                        foreach (var child in element.Elements())
+                        {
+                            if (child.Name == media + "content" ||
+                                child.Name == media + "thumbnail")
+                            {
+                                AddImageCandidate(child, media, candidates);
+                            }
+                        }
+                    }
+                }
+                catch (XmlException)
+                {
+                    // Skip malformed Media RSS extensions.
+                }
+                catch (InvalidOperationException)
+                {
+                    // Skip extensions that cannot be read correctly.
                 }
             }
 
-            return null;
+            // Prefer explicitly identified images, then content over thumbnails,
+            // then higher resolution when dimensions are available.
+            return candidates
+                .OrderByDescending(candidate => candidate.IsExplicitImage)
+                .ThenByDescending(candidate => candidate.IsContent)
+                .ThenByDescending(candidate => candidate.PixelArea)
+                .Select(candidate => candidate.Url)
+                .FirstOrDefault();
         }
 
+        private static void AddImageCandidate(
+            XElement element,
+            XNamespace media,
+            List<ImageCandidate> candidates)
+        {
+            string? url = (string?)element.Attribute("url");
 
+            if (!IsValidImageUrl(url))
+                return;
+
+            string? medium = (string?)element.Attribute("medium");
+            string? type = (string?)element.Attribute("type");
+
+            // Exclude elements explicitly identified as non-image media.
+            if (medium != null &&
+                !medium.Equals("image", StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            if (type != null &&
+                !type.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            bool isContent = element.Name == media + "content";
+
+            bool isExplicitImage =
+                medium?.Equals("image", StringComparison.OrdinalIgnoreCase) == true ||
+                type?.StartsWith("image/", StringComparison.OrdinalIgnoreCase) == true;
+
+            int width = ParseDimension((string?)element.Attribute("width"));
+            int height = ParseDimension((string?)element.Attribute("height"));
+
+            candidates.Add(new ImageCandidate(
+                url!,
+                isContent,
+                isExplicitImage,
+                (long)width * height));
+        }
+
+        private static bool IsValidImageUrl(string? url)
+        {
+            return Uri.TryCreate(url, UriKind.Absolute, out Uri? uri) &&
+                   (uri.Scheme == Uri.UriSchemeHttp ||
+                    uri.Scheme == Uri.UriSchemeHttps);
+        }
+
+        private static int ParseDimension(string? value)
+        {
+            return int.TryParse(value, out int dimension) && dimension > 0
+                ? dimension
+                : 0;
+        }
+
+        private sealed record ImageCandidate(
+            string Url,
+            bool IsContent,
+            bool IsExplicitImage,
+            long PixelArea);
     }
+
 }
