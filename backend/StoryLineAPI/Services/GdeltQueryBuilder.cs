@@ -17,7 +17,7 @@ namespace StoryLineAPI.Services
             "bbc.co.uk", "bbc.com", "theguardian.com"
         };
 
-        // Topics shown in the dropdown, and the GDELT theme text each one matches
+        // Topics shown in the dropdown, and the GDELT theme text each one matches 
         public static readonly Dictionary<string, string[]> TopicThemes =
             new(StringComparer.OrdinalIgnoreCase)
             {
