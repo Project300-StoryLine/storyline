@@ -30,11 +30,15 @@ export class Home {
   topics = TOPICS;
   selectedTopic = signal('All');
 
-  // Stories covered by 2+ articles (so there's coverage to compare), most recently updated first
+  // Stories covered by 2+ articles (so there's coverage to compare).
+  // Biggest stories first; if two have the same number of articles, the most recently updated wins.
   developingStories = computed(() =>
     (this.stories() ?? [])
       .filter(story => story.articles.length >= 2)
-      .sort((a, b) => storyLatestDate(b).localeCompare(storyLatestDate(a)))
+      .sort((a, b) =>
+        b.articles.length - a.articles.length ||
+        storyLatestDate(b).localeCompare(storyLatestDate(a))
+      )
   );
 
   // The top of the page: the biggest current story if there is one...
