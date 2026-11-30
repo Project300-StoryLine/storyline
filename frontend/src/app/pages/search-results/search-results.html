@@ -20,7 +20,9 @@
     <!-- Heading and count -->
     <div class="flex flex-wrap items-baseline justify-between gap-2">
       <h1 class="font-display text-2xl font-extrabold tracking-tight lg:text-3xl">Results for "{{ query() }}"</h1>
-      <span class="text-sm text-slate-500 dark:text-slate-400">{{ shown().length }} articles</span>
+      @if (!loading()) {
+        <span class="text-sm text-slate-500 dark:text-slate-400">{{ shown().length }} articles</span>
+      }
     </div>
 
     <!-- Topic chips, same as Home -->
@@ -36,27 +38,36 @@
       }
     </nav>
 
-    <!-- Results -->
-    <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-      @for (article of shown(); track article.id) {
-        <app-article-card [article]="article" />
-      }
-    </div>
-
-    @if (shown().length === 0) {
-      <div class="rounded-2xl border border-dashed border-slate-300 p-8 text-center dark:border-slate-700">
-        <p class="font-semibold">No StoryLine articles match "{{ query() }}".</p>
-        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Try other words, or search the wider news archive.</p>
-        <a routerLink="/advanced-search" [queryParams]="{ keywords: query() }"
-           class="mt-4 inline-flex h-10 items-center rounded-xl bg-indigo-600 px-4 text-sm font-semibold text-white hover:bg-indigo-700 dark:bg-indigo-400 dark:text-slate-950">
-          Try advanced search
-        </a>
+    @if (loading()) {
+      <!-- Loading -->
+      <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3" role="status" aria-label="Searching">
+        @for (i of [1, 2, 3]; track i) {
+          <app-skeleton-card />
+        }
       </div>
     } @else {
-      <p class="text-center text-sm text-slate-500 dark:text-slate-400">
-        Looking for something older?
-        <a routerLink="/advanced-search" [queryParams]="{ keywords: query() }" class="font-semibold text-indigo-600 hover:underline dark:text-indigo-400">Search the news archive</a>
-      </p>
+      <!-- Results -->
+      <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        @for (article of shown(); track article.id) {
+          <app-article-card [article]="article" />
+        }
+      </div>
+
+      @if (shown().length === 0) {
+        <div class="rounded-2xl border border-dashed border-slate-300 p-8 text-center dark:border-slate-700">
+          <p class="font-semibold">No StoryLine articles match "{{ query() }}".</p>
+          <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Try other words, or search the wider news archive.</p>
+          <a routerLink="/advanced-search" [queryParams]="{ keywords: query() }"
+             class="mt-4 inline-flex h-10 items-center rounded-xl bg-indigo-600 px-4 text-sm font-semibold text-white hover:bg-indigo-700 dark:bg-indigo-400 dark:text-slate-950">
+            Try advanced search
+          </a>
+        </div>
+      } @else {
+        <p class="text-center text-sm text-slate-500 dark:text-slate-400">
+          Looking for something older?
+          <a routerLink="/advanced-search" [queryParams]="{ keywords: query() }" class="font-semibold text-indigo-600 hover:underline dark:text-indigo-400">Search the news archive</a>
+        </p>
+      }
     }
   } @else {
     <!-- Nothing searched yet (e.g. tapped Search in the bottom bar) -->

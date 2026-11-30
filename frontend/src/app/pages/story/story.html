@@ -1,0 +1,78 @@
+@if (story() === null) {
+  <!-- Loading -->
+  <main class="mx-auto flex max-w-4xl animate-pulse flex-col gap-5 px-4 py-4 sm:px-6 lg:py-8" role="status" aria-label="Loading story">
+    <div class="h-4 w-32 rounded bg-slate-200 dark:bg-slate-800"></div>
+    <div class="h-7 w-40 rounded-full bg-slate-200 dark:bg-slate-800"></div>
+    <div class="h-9 w-full rounded bg-slate-200 dark:bg-slate-800"></div>
+    <div class="h-9 w-2/3 rounded bg-slate-200 dark:bg-slate-800"></div>
+    @for (i of [1, 2, 3]; track i) {
+      <div class="h-28 w-full rounded-2xl bg-slate-200 dark:bg-slate-800"></div>
+    }
+  </main>
+
+} @else if (story(); as s) {
+  <main class="mx-auto flex max-w-4xl flex-col gap-8 px-4 py-4 sm:px-6 lg:py-8">
+
+    <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-sm font-medium text-slate-500 dark:text-slate-400">
+      <a routerLink="/" class="hover:text-slate-900 dark:hover:text-white">Home</a>
+      <span aria-hidden="true">›</span>
+      <span>Story</span>
+    </nav>
+
+    <!-- Story heading -->
+    <header class="flex flex-col gap-4">
+      <span class="self-start rounded-full bg-amber-100 px-3 py-1 text-xs font-bold uppercase tracking-wider text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+        Covered by {{ sources().length }} sources
+      </span>
+      <h1 class="font-display text-[27px] font-extrabold leading-tight tracking-tight lg:text-[38px]">{{ s.title }}</h1>
+      <p class="text-slate-500 dark:text-slate-400">
+        {{ s.articles.length }} articles ·
+        first reported {{ firstReported() | date: 'd MMM, HH:mm' }} ·
+        updated {{ lastUpdated() | date: 'd MMM, HH:mm' }}
+      </p>
+      <div class="flex flex-wrap gap-2">
+        @for (source of sources(); track source) {
+          <span class="inline-flex h-8 items-center gap-2 rounded-full bg-slate-100 pl-1 pr-3 text-sm font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+            <span class="inline-flex size-6 items-center justify-center rounded-full bg-slate-200 text-[10px] font-extrabold dark:bg-slate-700">{{ source.charAt(0) }}</span>
+            {{ source }}
+          </span>
+        }
+      </div>
+    </header>
+
+    <!-- Timeline: each outlet's article in the order it was published -->
+    <section class="flex flex-col gap-4">
+      <h2 class="font-display text-xl font-bold">How the coverage developed</h2>
+
+      <ol class="flex flex-col border-l-2 border-slate-200 dark:border-slate-800">
+        @for (article of timeline(); track article.id) {
+          <li class="relative pb-6 pl-6 last:pb-0">
+            <!-- Dot on the timeline line -->
+            <span class="absolute -left-[7px] top-1.5 size-3 rounded-full border-2 border-white bg-indigo-600 dark:border-slate-950 dark:bg-indigo-400"></span>
+
+            <div class="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row dark:border-slate-800 dark:bg-slate-900">
+              <app-article-image [src]="article.sharingImage || article.imageUrl" class="aspect-video w-full shrink-0 rounded-xl sm:aspect-auto sm:h-24 sm:w-40" />
+              <div class="flex min-w-0 flex-1 flex-col gap-1.5">
+                <span class="text-sm text-slate-500 dark:text-slate-400">
+                  <span class="font-semibold text-slate-700 dark:text-slate-300">{{ article.source }}</span>
+                  · {{ article.pubDate | date: 'd MMM, HH:mm' }}
+                </span>
+                <a [routerLink]="['/article', article.id]"
+                   class="font-display text-lg font-bold leading-snug hover:text-indigo-600 dark:hover:text-indigo-400">
+                  {{ article.title }}
+                </a>
+                <p class="line-clamp-2 text-sm text-slate-600 dark:text-slate-400">{{ article.content | stripHtml }}</p>
+              </div>
+            </div>
+          </li>
+        }
+      </ol>
+    </section>
+  </main>
+
+} @else {
+  <main class="mx-auto max-w-7xl px-4 py-16 text-center">
+    <h1 class="font-display text-2xl font-bold">Story not found</h1>
+    <a routerLink="/" class="mt-4 inline-block font-semibold text-indigo-600 dark:text-indigo-400">Back to Home</a>
+  </main>
+}

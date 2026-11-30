@@ -4,25 +4,51 @@ import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { ArticleCard } from '../../components/article-card/article-card';
 import { ArticleService } from '../../services/article';
+import { StoryService, storyImage, storyLatestDate, storySources } from '../../services/story';
+import { StoryCard } from '../../components/story-card/story-card';
 import { TOPICS } from '../../constants/topics';
+import { StripHtmlPipe } from '../../pipes/strip-html';
+import { ArticleImage } from '../../components/article-image/article-image';
+import { SkeletonCard } from '../../components/skeleton-card/skeleton-card';
 
 @Component({
   selector: 'app-home',
-  imports: [ArticleCard, RouterLink, DatePipe],
+  imports: [ArticleCard, StoryCard, RouterLink, DatePipe, StripHtmlPipe, ArticleImage, SkeletonCard],
   templateUrl: './home.html',
 })
 export class Home {
   private articleService = inject(ArticleService);
-  articles = toSignal(this.articleService.getLatest(), { initialValue: [] });
+  private storyService = inject(StoryService);
+
+  // undefined until the API answers, which is how the page knows it's still loading
+  articles = toSignal(this.articleService.getLatest());
+  stories = toSignal(this.storyService.getAll());
+  loading = computed(() => this.articles() === undefined || this.stories() === undefined);
 
   today = new Date();
   topics = TOPICS;
   selectedTopic = signal('All');
 
-  // First article is the top story, the rest go in the grid
-  topStory = computed(() => this.articles()[0]);
+  // Stories covered by 2+ articles, most recently updated first
+  developingStories = computed(() =>
+    (this.stories() ?? [])
+      .filter(story => story.articles.length >= 2)
+      .sort((a, b) => storyLatestDate(b).localeCompare(storyLatestDate(a)))
+  );
+
+  // The top of the page: the biggest current story if there is one...
+  topCluster = computed(() => this.developingStories()[0]);
+  topClusterImage = computed(() => (this.topCluster() ? storyImage(this.topCluster()!) : undefined));
+  topClusterSources = computed(() => (this.topCluster() ? storySources(this.topCluster()!) : []));
+  moreStories = computed(() => this.developingStories().slice(1, 4));
+
+  // ...otherwise fall back to the newest article, as before
+  topArticle = computed(() => (this.topCluster() ? undefined : (this.articles() ?? [])[0]));
+
+  // The grid skips the newest article only when it's already shown at the top
   latest = computed(() => {
-    const rest = this.articles().slice(1);
+    const all = this.articles() ?? [];
+    const rest = this.topArticle() ? all.slice(1) : all;
     const topic = this.selectedTopic();
     return topic === 'All' ? rest : rest.filter(a => a.category === topic);
   });

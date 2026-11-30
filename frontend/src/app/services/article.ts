@@ -46,13 +46,6 @@ export class ArticleService {
     );
   }
 
-  // GET /articles/{id}/same-story -> other articles in the same Story
-  // Not in the backend yet: until it is, this returns an empty list so the Article page still works
-  getSameStory(id: string): Observable<Article[]> {
-    return this.http.get<Article[]>(`${API}/${id}/same-story`).pipe(
-      catchError(() => of([]))
-    );
-  }
 
   // GET /articles/{id}/related -> articles related through GDELT intelligence
   getRelated(id: string): Observable<RelatedArticle[]> {

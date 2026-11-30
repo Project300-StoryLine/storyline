@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="No image">
+  <!-- StoryLine logo mark in grey, shown when an article has no picture -->
+  <rect width="32" height="32" rx="9" fill="#94A3B8"/>
+  <path d="M8 11h16M8 16h11M8 21h14" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
+</svg>

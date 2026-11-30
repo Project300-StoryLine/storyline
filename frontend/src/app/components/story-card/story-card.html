@@ -1,0 +1,15 @@
+<a [routerLink]="['/story', story().id]"
+   class="flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:shadow-lg dark:border-slate-800 dark:bg-slate-900">
+
+  <app-article-image [src]="image()" class="aspect-video w-full" />
+
+  <div class="flex flex-1 flex-col gap-2 p-4">
+    <span class="self-start rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+      {{ sources().length }} sources
+    </span>
+    <span class="font-display text-lg font-bold leading-6">{{ story().title }}</span>
+    <span class="mt-auto text-sm text-slate-500 dark:text-slate-400">
+      {{ sources().join(', ') }} · {{ latestDate() | date: 'd MMM, HH:mm' }}
+    </span>
+  </div>
+</a>
