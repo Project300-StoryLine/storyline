@@ -115,8 +115,26 @@ namespace StoryLineAPI
             {
                 var story = await db.Stories
                     .AsNoTracking()
-                    .Include(s => s.Articles)
-                    .FirstOrDefaultAsync(s => s.Id == id);
+                    .Where(s => s.Id == id)
+                    .Select(s => new
+                    {
+                        s.Id,
+                        s.Title,
+                        Articles = s.Articles
+                            .OrderByDescending(a => a.PubDate)
+                            .Select(a => new
+                            {
+                                a.Id,
+                                a.Title,
+                                a.Link,
+                                a.Source,
+                                a.PubDate,
+                                a.ImageUrl,
+                                a.Category
+                            })
+                            .ToList()
+                    })
+                    .FirstOrDefaultAsync();
 
                 if (story == null)
                     return Results.NotFound();
