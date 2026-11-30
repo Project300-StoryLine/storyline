@@ -12,6 +12,7 @@ public class MatchingTestDbContext : DbContext, IIngestionDbContext
     }
 
     public DbSet<Article> Articles => Set<Article>();
+    public DbSet<Story> Stories => Set<Story>();
     public DbSet<IngestionFile> IngestionFiles => Set<IngestionFile>();
     public DbSet<GkgTheme> GkgThemes => Set<GkgTheme>();
     public DbSet<ArticleThemes> ArticleThemes => Set<ArticleThemes>();
